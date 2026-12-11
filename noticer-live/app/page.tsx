@@ -105,7 +105,7 @@ const COLS = "grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,2.2fr)_min
 async function Scoreboard() {
   const { rows, problem } = await loadScoreboard();
   if (problem) return <Empty>{problem}</Empty>;
-  if (!rows.length) return <Empty>No checks recorded yet. The first hourly run will appear here.</Empty>;
+  if (!rows.length) return <Empty>No checks recorded yet. The first run will appear here within 6 hours.</Empty>;
 
   return (
     <div role="table" aria-label="API scoreboard" className="border border-slate-200 text-sm">

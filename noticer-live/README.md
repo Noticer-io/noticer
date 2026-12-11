@@ -2,7 +2,7 @@
 
 Two public verification feeds, verified by the Noticer gateway (`POST /v1/verify`), stored in Supabase, shown on one Next.js page.
 
-- **API Scoreboard** (hourly): 5 deterministic probes. Each raw response is sent to Noticer with its `ruleSetId` and `strictMode: true`. The stored PASS/FAIL is Noticer's verdict. A FAIL posts an alert.
+- **API Scoreboard** (every 6 hours): 5 deterministic probes. Each raw response is sent to Noticer with its `ruleSetId` and `strictMode: true`. The stored PASS/FAIL is Noticer's verdict. A FAIL posts an alert.
 - **Quiet Edits** (daily): 10 pricing pages are fetched, cleaned and hashed. When a hash changes, the before/after text goes to Noticer. If Noticer confirms the change is substantive, an event and a draft post are stored and posted.
 
 Nothing self-certifies. No receipt from the gateway means nothing is recorded.
@@ -20,7 +20,7 @@ The gateway (`causal-engine-gateway`, `main.py`) runs Python source plus a pytes
 
 Auth is `Authorization: Bearer $NOTICER_API_KEY`. The verdict is **PASS** only when `cycle_result.status == "SETTLED"` and `contract_failures_count == 0`, with a valid 64-character `receipt_id`. Anything else is **FAIL**. A gateway error (401, 402 out of credits, 429, timeout) records nothing.
 
-Each verification costs 1 gateway credit: about 120 a day for the scoreboard (5 probes x 24) plus one per changed page.
+Each verification costs 1 gateway credit: about 20 a day for the scoreboard (5 probes x 4 runs; every 6 hours to keep cost near $2 a day) plus one per changed page.
 
 ## Layout
 

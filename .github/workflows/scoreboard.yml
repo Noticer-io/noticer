@@ -1,8 +1,8 @@
-name: API Scoreboard (hourly)
+name: API Scoreboard (every 6 hours)
 
 on:
   schedule:
-    - cron: "17 * * * *" # every 60 minutes, at minute 17
+    - cron: "17 */6 * * *" # every 6 hours (00:17, 06:17, 12:17, 18:17 UTC) to keep gateway credit use near 20/day
   workflow_dispatch:
     inputs:
       dry_run:
