@@ -1,0 +1,57 @@
+# Noticer Live
+
+Two public verification feeds, verified by the Noticer gateway (`POST /v1/verify`), stored in Supabase, shown on one Next.js page.
+
+- **API Scoreboard** (hourly): 5 deterministic probes. Each raw response is sent to Noticer with its `ruleSetId` and `strictMode: true`. The stored PASS/FAIL is Noticer's verdict. A FAIL posts an alert.
+- **Quiet Edits** (daily): 10 pricing pages are fetched, cleaned and hashed. When a hash changes, the before/after text goes to Noticer. If Noticer confirms the change is substantive, an event and a draft post are stored and posted.
+
+Nothing self-certifies. No receipt from the gateway means nothing is recorded.
+
+## How it talks to Noticer
+
+The gateway (`causal-engine-gateway`, `main.py`) runs Python source plus a pytest contract in its sandbox and returns a signed receipt. Each worker turns its data into that shape:
+
+| Field sent | What it holds |
+| --- | --- |
+| `ruleSetId` | e.g. `noticer-live/github-repo-schema/v1` |
+| `strictMode` | always `true` |
+| `source_code` | a tiny Python module holding the raw response (base64, so nothing can break quoting) |
+| `test_code` | the rule set as pytest tests |
+
+Auth is `Authorization: Bearer $NOTICER_API_KEY`. The verdict is **PASS** only when `cycle_result.status == "SETTLED"` and `contract_failures_count == 0`, with a valid 64-character `receipt_id`. Anything else is **FAIL**. A gateway error (401, 402 out of credits, 429, timeout) records nothing.
+
+Each verification costs 1 gateway credit: about 120 a day for the scoreboard (5 probes x 24) plus one per changed page.
+
+## Layout
+
+```
+app/page.tsx                 the single page (two tabs, server-rendered)
+lib/data.ts                  read-only Supabase queries (anon key)
+lib/site.ts                  CTA link, currently [INSERT_LINK]
+supabase/migrations/001_init.sql
+workers/scoreboard.ts        worker 1
+workers/quiet-edits.ts       worker 2
+workers/lib/                 gateway client, schema rules, HTML cleaning, DB, alerts
+.github/workflows/           hourly and daily cron jobs
+```
+
+## Setup
+
+1. **Supabase:** run `supabase/migrations/001_init.sql` in the SQL editor (or `supabase db push`).
+2. **GitHub Actions secrets** (Settings > Secrets and variables > Actions):
+   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NOTICER_GATEWAY_URL`, `NOTICER_API_KEY`, `ALERT_WEBHOOK_URL`.
+   Optional for probe 1: secret `LLM_API_KEY`, variables `LLM_API_BASE_URL`, `LLM_MODEL`. Without them probe 1 is skipped.
+3. **Vercel env vars:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NOTICER_GATEWAY_URL` (for receipt links). Never put the service role key in Vercel.
+4. Replace `[INSERT_LINK]` in `lib/site.ts`.
+
+## Local commands
+
+```sh
+npm install
+npm run dev
+npm run build
+npm run dry:scoreboard      # 1 probe, no DB writes, no alerts
+npm run dry:quiet-edits     # 1 URL with a simulated prior snapshot, no DB writes
+```
+
+Useful flags (both workers): `--dry-run`, `--only=<id>`, `--save-payload=<dir>` (writes the exact `solution.py` and `test_solution.py` the gateway would run, so you can check them with `python -m pytest`). Quiet edits also has `--simulate-change` and `--html-file=<path>` for offline tests.
