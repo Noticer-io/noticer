@@ -28,11 +28,15 @@ jobs:
       NOTICER_API_KEY: ${{ secrets.NOTICER_API_KEY }}
       ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
       DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+    defaults:
+      run:
+        working-directory: noticer-live
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: noticer-live/package-lock.json
       - run: npm ci
       - run: npx tsx workers/quiet-edits.ts

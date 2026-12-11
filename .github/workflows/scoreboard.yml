@@ -31,11 +31,15 @@ jobs:
       LLM_API_BASE_URL: ${{ vars.LLM_API_BASE_URL }}
       LLM_MODEL: ${{ vars.LLM_MODEL }}
       DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+    defaults:
+      run:
+        working-directory: noticer-live
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: noticer-live/package-lock.json
       - run: npm ci
       - run: npx tsx workers/scoreboard.ts

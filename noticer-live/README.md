@@ -32,7 +32,7 @@ supabase/migrations/001_init.sql
 workers/scoreboard.ts        worker 1
 workers/quiet-edits.ts       worker 2
 workers/lib/                 gateway client, schema rules, HTML cleaning, DB, alerts
-.github/workflows/           hourly and daily cron jobs
+../.github/workflows/        hourly and daily cron jobs (at the repo root, run inside noticer-live/)
 ```
 
 ## Setup
