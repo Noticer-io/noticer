@@ -24,8 +24,6 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      NOTICER_GATEWAY_URL: ${{ secrets.NOTICER_GATEWAY_URL }}
-      NOTICER_API_KEY: ${{ secrets.NOTICER_API_KEY }}
       ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
       DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
     defaults:
@@ -33,10 +31,26 @@ jobs:
         working-directory: noticer-live
     steps:
       - uses: actions/checkout@v4
+      # The Noticer gateway is private. It is checked out from its own private repo,
+      # started on this runner for this run only, and stopped when the job ends.
+      - name: Check out the private Noticer gateway
+        uses: actions/checkout@v4
+        with:
+          repository: zensteagarden/causal-engine-gateway
+          token: ${{ secrets.GATEWAY_REPO_TOKEN }}
+          path: .gateway
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: noticer-live/package-lock.json
       - run: npm ci
+      - name: Start the Noticer gateway (one-run key, logs kept private)
+        run: bash scripts/start-gateway.sh ../.gateway
+        env:
+          CAUSAL_RECEIPT_SIGNING_KEY: ${{ secrets.CAUSAL_RECEIPT_SIGNING_KEY }}
       - run: npx tsx workers/quiet-edits.ts

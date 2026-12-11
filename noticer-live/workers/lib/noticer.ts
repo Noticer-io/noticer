@@ -35,10 +35,24 @@ export interface VerifyResult {
   astValid: boolean | null;
   receiptAuthentication: string | null;
   remainingCredits: number | null;
+  /** The full receipt record, stored in Supabase so it stays public after the run. */
+  receiptRecord: {
+    receipt_id: string;
+    rule_set_id: string;
+    verdict: Verdict;
+    cycle_status: string;
+    receipt_authentication: string | null;
+    receipt: unknown;
+    receipt_envelope: unknown;
+    gateway_created_at: string | null;
+  };
 }
 
 interface GatewayResponse {
   receipt_id?: unknown;
+  created_at?: string;
+  receipt?: unknown;
+  receipt_envelope?: unknown;
   receipt_authentication?: string;
   cycle_result?: { status?: string };
   workload_telemetry?: { ast_valid?: unknown; contract_failures_count?: unknown };
@@ -123,6 +137,16 @@ export async function verify(req: VerifyRequest): Promise<VerifyResult> {
     astValid: typeof data.workload_telemetry?.ast_valid === "boolean" ? data.workload_telemetry.ast_valid : null,
     receiptAuthentication: data.receipt_authentication ?? null,
     remainingCredits: data.metering?.remaining_credits ?? null,
+    receiptRecord: {
+      receipt_id: receiptId,
+      rule_set_id: req.ruleSetId,
+      verdict,
+      cycle_status: cycleStatus,
+      receipt_authentication: data.receipt_authentication ?? null,
+      receipt: data.receipt ?? null,
+      receipt_envelope: data.receipt_envelope ?? null,
+      gateway_created_at: data.created_at ?? null,
+    },
   };
 }
 

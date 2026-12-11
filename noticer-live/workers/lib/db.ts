@@ -30,3 +30,14 @@ export async function insertRow(table: string, row: Record<string, unknown>): Pr
 function truncateLong(_key: string, value: unknown) {
   return typeof value === "string" && value.length > 400 ? `${value.slice(0, 400)}… [${value.length} chars]` : value;
 }
+
+/** Keep the gateway's receipt in Supabase; the gateway itself only lives for one CI run. */
+export async function saveReceipt(record: { receipt_id: string } & Record<string, unknown>): Promise<void> {
+  const c = DRY_RUN ? null : db();
+  if (!c) {
+    log(`[dry-run] would store receipt ${record.receipt_id} in noticer_receipts`);
+    return;
+  }
+  const { error } = await c.from("noticer_receipts").upsert(record, { onConflict: "receipt_id" });
+  if (error) throw new Error(`Saving receipt failed: ${error.message}`);
+}

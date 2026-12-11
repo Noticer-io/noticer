@@ -8,7 +8,7 @@
 // and strictMode: true. The verdict stored is the gateway's verdict, never our own.
 
 import { DRY_RUN, USER_AGENT, argValue, env, log, timedFetch } from "./lib/env";
-import { insertRow } from "./lib/db";
+import { insertRow, saveReceipt } from "./lib/db";
 import { sendAlert } from "./lib/alert";
 import { gatewayConfigured, previewBody, pythonModule, savePayload, verify, type VerifyRequest } from "./lib/noticer";
 import { diffAgainstSpec, pythonValidator, type Spec, type Violation } from "./lib/schema";
@@ -275,6 +275,7 @@ async function runProbe(probe: Probe): Promise<"PASS" | "FAIL" | "SKIPPED" | "ER
     return "ERROR";
   }
   log(`${probe.id}: Noticer ${result.verdict} (${result.cycleStatus}), receipt ${result.receiptId}`);
+  await saveReceipt(result.receiptRecord);
 
   const drift =
     result.verdict === "FAIL"

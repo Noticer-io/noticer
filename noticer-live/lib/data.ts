@@ -69,8 +69,16 @@ export async function loadQuietEdits(): Promise<Loaded<QuietEditEvent>> {
   return { rows: data as QuietEditEvent[], problem: null };
 }
 
-/** Public receipt URL on the gateway, when the gateway URL is known. */
+/** Public receipt page on this site (receipts are copied into Supabase by the workers). */
 export function receiptUrl(receiptId: string): string | null {
-  const base = process.env.NOTICER_GATEWAY_URL?.replace(/\/+$/, "");
-  return base && /^[a-f0-9]{64}$/.test(receiptId) ? `${base}/v1/receipts/${receiptId}` : null;
+  return /^[a-f0-9]{64}$/.test(receiptId) ? `/receipts/${receiptId}` : null;
+}
+
+export async function loadReceipt(receiptId: string): Promise<Record<string, unknown> | null> {
+  "use cache";
+  cacheLife("hours");
+  const c = client();
+  if (!c || !/^[a-f0-9]{64}$/.test(receiptId)) return null;
+  const { data, error } = await c.from("noticer_receipts").select("*").eq("receipt_id", receiptId).maybeSingle();
+  return error ? null : (data as Record<string, unknown> | null);
 }

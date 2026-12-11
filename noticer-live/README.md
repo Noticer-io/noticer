@@ -7,6 +7,10 @@ Two public verification feeds, verified by the Noticer gateway (`POST /v1/verify
 
 Nothing self-certifies. No receipt from the gateway means nothing is recorded.
 
+## Where the gateway runs
+
+The Noticer gateway is private (`zensteagarden/causal-engine-gateway`). Each GitHub Actions run checks it out with the `GATEWAY_REPO_TOKEN` secret, starts it on the runner (`scripts/start-gateway.sh`), issues a one-run key with a random invite code, and stops when the job ends. Gateway logs are never printed. Its source is never copied into this public repo. Receipts are copied into the Supabase table `noticer_receipts` and served at `/receipts/<id>`.
+
 ## How it talks to Noticer
 
 The gateway (`causal-engine-gateway`, `main.py`) runs Python source plus a pytest contract in its sandbox and returns a signed receipt. Each worker turns its data into that shape:
@@ -37,11 +41,12 @@ workers/lib/                 gateway client, schema rules, HTML cleaning, DB, al
 
 ## Setup
 
-1. **Supabase:** run `supabase/migrations/001_init.sql` in the SQL editor (or `supabase db push`).
+1. **Supabase:** run the files in `supabase/migrations/` in order in the SQL editor (or `supabase db push`).
 2. **GitHub Actions secrets** (Settings > Secrets and variables > Actions):
-   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NOTICER_GATEWAY_URL`, `NOTICER_API_KEY`, `ALERT_WEBHOOK_URL`.
+   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GATEWAY_REPO_TOKEN` (fine-grained token, read-only Contents on the gateway repo).
+   Optional: `ALERT_WEBHOOK_URL`, `CAUSAL_RECEIPT_SIGNING_KEY` (signs receipts).
    Optional for probe 1: secret `LLM_API_KEY`, variables `LLM_API_BASE_URL`, `LLM_MODEL`. Without them probe 1 is skipped.
-3. **Vercel env vars:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NOTICER_GATEWAY_URL` (for receipt links). Never put the service role key in Vercel.
+3. **Vercel env vars:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Never put the service role key in Vercel.
 4. Replace `[INSERT_LINK]` in `lib/site.ts`.
 
 ## Local commands

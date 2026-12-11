@@ -14,7 +14,7 @@
 
 import { readFileSync } from "node:fs";
 import { DRY_RUN, USER_AGENT, args, argValue, log, timedFetch } from "./lib/env";
-import { db, insertRow } from "./lib/db";
+import { db, insertRow, saveReceipt } from "./lib/db";
 import { sendAlert } from "./lib/alert";
 import { cleanHtml, excerpts, looksBlocked, sha256 } from "./lib/clean";
 import { gatewayConfigured, previewBody, pythonModule, savePayload, verify, type VerifyRequest } from "./lib/noticer";
@@ -168,6 +168,7 @@ async function processTarget(t: Target): Promise<string> {
     return "ERROR";
   }
   log(`${t.id}: Noticer ${result.verdict} (${result.cycleStatus}), receipt ${result.receiptId}`);
+  await saveReceipt(result.receiptRecord);
 
   // The new text becomes the baseline either way (a non-substantive change is still the latest page).
   await insertRow("quiet_edit_snapshots", snapshotRow);
