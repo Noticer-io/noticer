@@ -37,6 +37,9 @@ export function Footer() {
           <a href="/pricing">Pricing</a>
           <a href="/docs">API docs</a>
           <a href="/login?next=/app/agency">Sign in</a>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+          <a href="mailto:hello@noticer.io">hello@noticer.io</a>
         </nav>
         <span>Slack alerts and monthly reports included. Workflow steps send counts and record ids only. The optional HubSpot check also receives each form&rsquo;s email: Noticer keeps it encrypted until the check runs, then deletes it and keeps only a one way fingerprint.</span>
       </div>

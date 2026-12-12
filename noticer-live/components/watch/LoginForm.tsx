@@ -92,7 +92,7 @@ export function LoginForm() {
           </button>
         </p>
         <p className="text-[13px] text-[#86868B]">
-          One free account per person. Use Noticer only on workflows and sites you run or are allowed to check. <Link href="/pricing" className="text-[#0066CC] hover:underline">Plans and pricing</Link>
+          One free account per person. Use Noticer only on workflows and sites you run or are allowed to check. <Link href="/pricing" className="text-[#0066CC] hover:underline">Plans and pricing</Link> · <Link href="/terms" className="text-[#0066CC] hover:underline">Terms</Link> · <Link href="/privacy" className="text-[#0066CC] hover:underline">Privacy</Link>
         </p>
       </main>
     </div>

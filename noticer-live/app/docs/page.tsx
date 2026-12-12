@@ -85,6 +85,9 @@ export default function Docs() {
           Want your own workflows checked on every run?{" "}
           <Link href="/login?mode=signup&next=/app/agency" className="underline underline-offset-4">Start a free pilot</Link>.
         </p>
+        <p className="mt-4 text-[14px] text-[#64748B]">
+          Help: <a className="underline" href="mailto:hello@noticer.io">hello@noticer.io</a> · <Link href="/terms" className="underline">Terms</Link> · <Link href="/privacy" className="underline">Privacy</Link>
+        </p>
       </main>
     </div>
   );

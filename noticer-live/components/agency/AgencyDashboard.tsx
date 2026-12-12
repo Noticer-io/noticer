@@ -27,7 +27,7 @@ interface Feed {
 
 const PLAN_NAME = { free: "Free", solo: "Solo", agency: "Agency", scale: "Scale" } as const;
 /** Where a buyer can write for setup help. Hidden when not set. */
-const SUPPORT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
+const SUPPORT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@noticer.io";
 const WORD: Record<Verdict, string> = { PROVED: "Verified", DISPROVED: "Problem", INCONCLUSIVE: "Not certified" };
 const PILL: Record<Verdict, string> = {
   PROVED: "bg-[#E7F6EF] text-[#047857]",
