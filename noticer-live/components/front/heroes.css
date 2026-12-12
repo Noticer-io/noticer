@@ -52,8 +52,9 @@
 .fd .hx-sh-slip{display:none}
 @media (max-width:620px){.fd .hx-sh-tab .cl{display:none}.fd .hx-sheet{padding:20px 16px 24px}.fd .hx-sh-tab{font-size:15px}}
 @media (min-width:1180px){
-  .fd .hx-sheet{margin-right:150px}
-  .fd .hx-sh-slip{display:block;position:absolute;right:-170px;top:150px;font-size:12.5px;transform:rotate(2.5deg)}
+  .fd .hx-b .hx-in{max-width:1260px;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+  .fd .hx-sheet{margin-right:120px}
+  .fd .hx-sh-slip{display:block;position:absolute;right:-140px;top:330px;font-size:11px;transform:rotate(2deg)}
 }
 
 /* C: the failure is the headline */
