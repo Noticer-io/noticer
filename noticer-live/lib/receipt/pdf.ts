@@ -30,7 +30,7 @@ const W = [
 
 // Characters outside Latin-1 that WinAnsiEncoding still has, and plain stand-ins for the rest.
 const WIN: Record<string, number> = { "€": 0x80, "‚": 0x82, "„": 0x84, "…": 0x85, "•": 0x95, "–": 0x96, "—": 0x97, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "™": 0x99 };
-const SWAP: Record<string, string> = { "≤": "<=", "≥": ">=", "→": "->", "←": "<-", "✓": "", "✕": "x", " ": " ", " ": " " };
+const SWAP: Record<string, string> = { "≤": "<=", "≥": ">=", "→": "->", "←": "<-", "✓": "", "✕": "x", "\u00a0": " ", "\u202f": " " };
 
 /** The text as WinAnsi byte values. Anything the standard fonts cannot draw becomes "?". */
 function bytesOf(text: string): number[] {
