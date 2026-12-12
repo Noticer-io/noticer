@@ -3,6 +3,7 @@
 import "server-only";
 import { FLOW_PAID, FLOW_PLANS, FOUNDING, PAID_PLANS, PLANS, SITE_URL, YEARLY_MONTHS, env, requireEnv, yearlyPrice, type FlowPlanId, type PlanId } from "./config";
 import { rpc } from "./db";
+import { OFFER } from "@/lib/offer";
 
 const API = "https://api.polar.sh/v1";
 const WEBHOOK_URL = `${SITE_URL}/api/polar/webhook`;
@@ -211,20 +212,79 @@ export async function createFoundingCheckout(user: { id: string; email: string }
 }
 
 /**
- * The Silent Failure Report offer. Its two Polar products are never made by code: they are set
- * up once by hand, and their ids are given in POLAR_REPORT_PRODUCT_ID and POLAR_WATCH_PRODUCT_ID.
- * Until they are, checkout answers that it is not open yet.
+ * The Silent Failure Report offer (approved by John, 2026-12-12): the one time report ($149) and
+ * the monthly watch ($49), one client each. Made in Polar the first time someone checks out, like
+ * the yearly plans, and remembered in the "polar_offer" setting. POLAR_REPORT_PRODUCT_ID and
+ * POLAR_WATCH_PRODUCT_ID, when set, win over both.
  */
 export class OfferNotReady extends Error {}
 
-export function offerProducts(): { report: string | null; watch: string | null } {
-  return { report: env("POLAR_REPORT_PRODUCT_ID") ?? null, watch: env("POLAR_WATCH_PRODUCT_ID") ?? null };
+export interface OfferProducts {
+  report: string | null;
+  watch: string | null;
+}
+
+const OFFER_DEFS = {
+  report: {
+    name: "Noticer Silent Failure Report",
+    description: `Every n8n run Noticer could check for one client, each miss with its signed receipt, and a report link in your name to forward to the client. One time, per client. Refunded in full if the report shows no misses.`,
+    recurring_interval: null as "month" | null,
+    price: OFFER.reportPrice,
+  },
+  watch: {
+    name: "Noticer Keep Watching",
+    description: `Every new n8n run of one client checked as it happens, an alert on the first miss, and a signed monthly report for the client. Per client, monthly. Cancel any time.`,
+    recurring_interval: "month" as "month" | null,
+    price: OFFER.watchPrice,
+  },
+} as const;
+
+let offerCached: OfferProducts | null = null;
+
+/** The offer's product ids, without making anything. Used by the webhook. */
+export async function offerProducts(): Promise<OfferProducts> {
+  const fixed = { report: env("POLAR_REPORT_PRODUCT_ID") ?? null, watch: env("POLAR_WATCH_PRODUCT_ID") ?? null };
+  if (fixed.report && fixed.watch) return fixed;
+  if (!offerCached) offerCached = (await rpc<OfferProducts | null>("watch_setting_get", { p_key: "polar_offer" }).catch(() => null)) ?? null;
+  return { report: fixed.report ?? offerCached?.report ?? null, watch: fixed.watch ?? offerCached?.watch ?? null };
+}
+
+/** The offer's products, made in Polar if they are missing. */
+export async function ensureOffer(): Promise<OfferProducts> {
+  const have = await offerProducts();
+  if (have.report && have.watch) return have;
+  const next: OfferProducts = { ...have };
+  const existing = await polar<{ items: { id: string; metadata?: Record<string, unknown>; is_archived?: boolean }[] }>("/products/?limit=100");
+  for (const p of existing.items) {
+    if (p.is_archived) continue;
+    const what = String(p.metadata?.noticer_offer ?? "");
+    if (what === "report" && !next.report) next.report = p.id;
+    if (what === "watch" && !next.watch) next.watch = p.id;
+  }
+  for (const what of ["report", "watch"] as const) {
+    if (next[what]) continue;
+    const def = OFFER_DEFS[what];
+    const made = await polar<{ id: string }>("/products/", {
+      method: "POST",
+      body: {
+        name: def.name,
+        description: def.description,
+        ...(def.recurring_interval ? { recurring_interval: def.recurring_interval } : {}),
+        prices: [{ amount_type: "fixed", price_amount: def.price * 100, price_currency: "usd" }],
+        metadata: { noticer_offer: what },
+      },
+    });
+    next[what] = made.id;
+  }
+  await rpc("watch_setting_set", { p_key: "polar_offer", p_value: next });
+  return (offerCached = next);
 }
 
 /** Checkout for one client's Silent Failure Report (one time) or Keep Watching (monthly). */
 export async function createOfferCheckout(user: { id: string; email: string }, what: "report" | "watch", client: string): Promise<string> {
-  const product = offerProducts()[what];
-  if (!product || !env("POLAR_ACCESS_TOKEN")) throw new OfferNotReady(`${what} checkout is not set up yet`);
+  if (!env("POLAR_ACCESS_TOKEN")) throw new OfferNotReady("checkout is not set up yet");
+  const product = (await ensureOffer())[what];
+  if (!product) throw new OfferNotReady(`${what} product is missing`);
   return checkout({
     products: [product],
     external_customer_id: user.id,

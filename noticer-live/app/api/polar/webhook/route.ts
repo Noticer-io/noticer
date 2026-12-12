@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
 
       // The Silent Failure Report offer. Before migration 010 these calls fail and the event
       // is answered with an error, so Polar keeps it and can send it again later.
-      const offer = offerProducts();
+      const offer = await offerProducts();
       const meta = (pick(data, "metadata") as Loose | undefined) ?? {};
       const offerClient = String(meta.noticer_client ?? "") || null;
       if (offer.report && productId === offer.report) {
