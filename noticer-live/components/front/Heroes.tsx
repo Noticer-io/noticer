@@ -3,6 +3,7 @@
 import { Slip } from "@/components/receipt/Slip";
 import { SAMPLE } from "@/lib/receipt/model";
 import { SIGNUP } from "./Pricing";
+import { DemoWindow, PhoneDemo } from "./DemoWindow";
 import "./heroes.css";
 
 function Ctas() {
@@ -116,6 +117,23 @@ export function HeroVersus() {
           <Slip s={SAMPLE} tz="UTC" sample />
         </div>
       </div>
+    </section>
+  );
+}
+
+/* D: the dashboard is the hero. A short line on top, then the working sample dashboard.
+   Desktop gets the full window; phones get the full screen version they can tap through. */
+export function HeroDemo() {
+  return (
+    <section className="hx hx-d">
+      <div className="hx-d-top">
+        <h1 className="hx-d-h">See what really landed.</h1>
+        <p className="hx-d-sub">Noticer checks every n8n, Make and Zapier run where the work should arrive. Open a notice below to try it. Sample data.</p>
+        <div className="hx-d-ctas"><Ctas /></div>
+      </div>
+      <div className="hx-d-win"><DemoWindow /></div>
+      <PhoneDemo />
+      <div className="hx-d-ctas-m"><Ctas /></div>
     </section>
   );
 }

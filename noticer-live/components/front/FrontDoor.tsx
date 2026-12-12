@@ -78,7 +78,7 @@ export function Showcase() {
   );
 }
 
-export function FrontDoor({ hero, hc }: { hero?: React.ReactNode; hc?: boolean } = {}) {
+export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; hc?: boolean; demo?: boolean } = {}) {
   return (
     <div className={`fd home${hc ? " hc" : ""}`}>
       <Nav />
@@ -92,7 +92,7 @@ export function FrontDoor({ hero, hc }: { hero?: React.ReactNode; hc?: boolean }
           </div>
           <Showcase />
         </section>)}
-        {hero && (
+        {hero && demo && (
           <section className="hx-demo" id="demo">
             <div className="wrap">
               <h2 className="h2">Try the dashboard.</h2>
