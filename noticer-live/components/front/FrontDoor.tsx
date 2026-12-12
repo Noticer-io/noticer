@@ -38,7 +38,7 @@ export function Footer() {
           <a href="/docs">API docs</a>
           <a href="/login?next=/">Sign in</a>
         </nav>
-        <span>Slack alerts and monthly reports included. Noticer only receives counts and record ids.</span>
+        <span>Slack alerts and monthly reports included. Workflow steps send counts and record ids only. The optional HubSpot check also receives each form&rsquo;s email: Noticer keeps it encrypted until the check runs, then deletes it and keeps only a one way fingerprint.</span>
       </div>
     </footer>
   );
@@ -168,11 +168,11 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
         <section id="how">
           <div className="wrap rv">
             <p className="kick">Set up in an afternoon.</p>
-            <h2 className="h2" style={{ marginTop: 10 }}>Three steps. No logins shared.</h2>
+            <h2 className="h2" style={{ marginTop: 10 }}>Three steps. Noticer never logs in to your automations.</h2>
           </div>
           <div className="steps rv">
             <div className="step"><span className="n">Step 1</span><b>Add one step to your workflow.</b><p>The Noticer step goes at the end of an n8n, Make or Zapier workflow and says what the run did.</p></div>
-            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result in the CRM, sheet or app the work was meant to reach.</p></div>
+            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result where the work was meant to land: a HubSpot contact, read with a read only key, or any public page or API you name.</p></div>
             <div className="step"><span className="n">Step 3</span><b>You hear first.</b><p>A Slack alert within minutes of a quiet failure, and a proof report for every client each month.</p></div>
           </div>
         </section>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, supabase } from "@/components/watch/client";
 import { n8nTemplate } from "./n8n";
+import { makeBlueprint } from "./make";
 
 type Verdict = "PROVED" | "DISPROVED" | "INCONCLUSIVE";
 
@@ -155,11 +156,12 @@ export function AgencyDashboard() {
     if (r.ok && r.data.url) window.location.assign(r.data.url);
     else setNotice(r.data.error ?? "Checkout could not be started.");
   };
-  const download = (key?: string) => {
-    const data = JSON.stringify(n8nTemplate({ key, client: clientLabel.trim() || undefined, site: origin }), null, 2);
+  const download = (key?: string, tool: "n8n" | "make" = "n8n") => {
+    const o = { key, client: clientLabel.trim() || undefined, site: origin };
+    const data = JSON.stringify(tool === "make" ? makeBlueprint(o) : n8nTemplate(o), null, 2);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
-    a.download = "noticer-proof-step.json";
+    a.download = tool === "make" ? "noticer-proof-step.blueprint.json" : "noticer-proof-step.json";
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -239,7 +241,7 @@ export function AgencyDashboard() {
               />
             </li>
             <li>
-              <p className="font-semibold">2. Get the step for n8n</p>
+              <p className="font-semibold">2. Get the step for n8n or Make</p>
               {newKey ? (
                 <div className="mt-2 space-y-3">
                   <p className="text-[15px] text-[#475569]">Your new API key. Copy it now: it is shown only once.</p>
@@ -247,19 +249,23 @@ export function AgencyDashboard() {
                     <code className="max-w-full break-all rounded-lg bg-[#0F172A] px-3 py-2 font-mono text-[13px] text-[#E2E8F0]">{newKey}</code>
                     <button type="button" className={quiet} onClick={() => copy(newKey, "key")}>{copied === "key" ? "Copied ✓" : "Copy"}</button>
                   </div>
-                  <button type="button" className={btn} onClick={() => download(newKey)}>Download the n8n step (key included)</button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" className={btn} onClick={() => download(newKey)}>Download the n8n step (key included)</button>
+                    <button type="button" className={btn} onClick={() => download(newKey, "make")}>Download the Make step (key included)</button>
+                  </div>
                 </div>
               ) : (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <button type="button" className={btn} disabled={busy === "key"} onClick={createKey}>{busy === "key" ? "Creating…" : "Create an API key and the step"}</button>
-                  <button type="button" className={quiet} onClick={() => download()}>Download the step without a key</button>
+                  <button type="button" className={quiet} onClick={() => download()}>n8n step without a key</button>
+                  <button type="button" className={quiet} onClick={() => download(undefined, "make")}>Make step without a key</button>
                 </div>
               )}
             </li>
             <li>
-              <p className="font-semibold">3. In n8n, import the file and connect it after the workflow&rsquo;s last step</p>
+              <p className="font-semibold">3. Import the file and put it after the workflow&rsquo;s last step</p>
               <p className="mt-1 text-[15px] text-[#475569]">
-                Run the workflow once. The result appears below within seconds. Make, Zapier or anything else: send the same request from an HTTP or webhook step.
+                In n8n, paste or import it, then connect it after the last step. In Make, use Import Blueprint in the scenario editor, then copy the Noticer module to the end of the client scenario. Run the workflow once. The result appears below within seconds. Zapier or anything else: send the same request from a webhook or HTTP step.
               </p>
               <details className="mt-3">
                 <summary className="cursor-pointer text-[14px] font-medium text-[#334155]">Show the request</summary>
