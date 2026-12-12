@@ -30,6 +30,9 @@
 .fd .ph-run:active{background:#E8F1FC}
 .fd .ph-run:disabled{opacity:.7}
 .fd .ph-run.again{border-color:#C9C9CF;color:#1D1D1F;font-weight:600}
+.fd .ph-run.again{min-height:44px;margin-top:6px;border:0;background:none;color:#0058C4;font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+/* On a phone the hero already tells the 14 vs 0 story, so the repeat section below it is hidden. */
+.fd:has(.ph-1) #catch{display:none}
 
 /* 2 */
 .fd .ph-say{font-size:18px;font-weight:600;color:#1D1D1F}
