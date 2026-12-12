@@ -1,36 +1,11 @@
 // The Noticer front door (approved launch page, 2026-12-11): one idea per section, one big
 // object per section. Every name and number in the product shots is labelled sample data.
 import { FrontEffects } from "./FrontEffects";
+import { DemoWindow, PhoneDemo } from "./DemoWindow";
 import { PricingSection, SIGNUP } from "./Pricing";
 import { Slip } from "@/components/receipt/Slip";
 import { SAMPLE } from "@/lib/receipt/model";
 import "./front.css";
-
-type Mk = "ok" | "mid" | "bad" | "run";
-
-function Mark({ v }: { v: Mk }) {
-  if (v === "mid")
-    return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#FF9500" /><path d="M8 14h12" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" /></svg>;
-  if (v === "ok")
-    return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#34C759" /><path d="M8.2 14.4l3.8 3.8 7.8-8.2" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-  if (v === "run")
-    return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="#8E8E93" strokeWidth="2" /><path d="M9 14.4l3.4 3.4 6.8-7.2" fill="none" stroke="#8E8E93" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-  return <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#FF3B30" /><path d="M9.5 9.5l9 9M18.5 9.5l-9 9" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" /></svg>;
-}
-
-const ROWS: [Mk | "catch", string, string, string][] = [
-  ["catch", "Lead capture to CRM", "Brightline Dental · 11:00", ""],
-  ["ok", "Invoice to QuickBooks", "Harbor Physio · 10:50", "6 of 6"],
-  ["ok", "Shopify order sync", "Juniper & Oak · 10:45", "38 of 38"],
-  ["mid", "Weekly client report", "Fieldstone Realty · 09:00", "Not confirmed"],
-  ["ok", "Appointment reminders", "Harbor Physio · 08:15", "64 of 64"],
-  ["ok", "Lead capture to CRM", "Brightline Dental · 08:00", "9 of 9"],
-  ["ok", "New client onboarding", "Fieldstone Realty · 07:30", "1 of 1"],
-];
-
-function Disproved() {
-  return <><Mark v="bad" /><h3>Disproved</h3><p>The claimed result was not found.</p></>;
-}
 
 export function Nav() {
   return (
@@ -69,84 +44,64 @@ export function Footer() {
   );
 }
 
-export function FrontDoor() {
+export function Showcase() {
   return (
-    <div className="fd home">
+    <>
+  <div className="shot" id="shot">
+    <div className="scene" id="scene">
+      <div className="floor" />
+      <div className="mon">
+        <div className="mscr">
+          <DemoWindow />
+        </div>
+        <div className="chin" />
+      </div>
+      <div className="neck" /><div className="foot" />
+      <div className="dev hdev" id="heroDev">
+        <div className="scr">
+          <div className="isl" />
+          <div className="sb"><span>11:01</span><i /></div>
+          <div className="note" id="note">
+            <span className="ic">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#36C5F0" d="M9 3a2 2 0 100 4h2V5a2 2 0 00-2-2zm0 5H4a2 2 0 100 4h5a2 2 0 100-4z" /><path fill="#2EB67D" d="M21 9a2 2 0 10-4 0v2h2a2 2 0 002-2zm-5 0V4a2 2 0 10-4 0v5a2 2 0 104 0z" /><path fill="#ECB22E" d="M15 21a2 2 0 100-4h-2v2a2 2 0 002 2zm0-5h5a2 2 0 100-4h-5a2 2 0 100 4z" /><path fill="#E01E5A" d="M3 15a2 2 0 104 0v-2H5a2 2 0 00-2 2zm5 0v5a2 2 0 104 0v-5a2 2 0 10-4 0z" /></svg>
+            </span>
+            <div><b>#client-alerts<span>now</span></b><p>Noticer: Lead capture to CRM said 14 leads. Brightline Dental&apos;s CRM has 0.</p></div>
+          </div>
+          <div className="pnav"><span>‹ Notices</span><b>Receipt</b><span /></div>
+          <div className="prc"><Slip s={SAMPLE} tz="UTC" sample /></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p className="shotcap">The ledger on your desk. The receipt in your pocket. Sample data. <a href="/live">See the live public audit</a></p>
+    </>
+  );
+}
+
+export function FrontDoor({ hero, hc }: { hero?: React.ReactNode; hc?: boolean } = {}) {
+  return (
+    <div className={`fd home${hc ? " hc" : ""}`}>
       <Nav />
       <main id="top">
-        <section className="hero">
+        {hero ?? (<section className="hero">
           <div className="wrap">
             <p className="name">Noticer for automation agencies</p>
             <h1 className="h">Prove your automations worked. <span>Before your client asks.</span></h1>
             <p className="sub">Your n8n, Make or Zapier run says success. Noticer checks the work really landed.</p>
             <div className="ctas"><a className="btn" href={SIGNUP}>Start free pilot</a><a className="more" href="#how">See how it works</a></div>
           </div>
-          <div className="shot" id="shot" role="img" aria-label="Noticer on a desktop monitor and a phone, both showing the same sample ledger, with a run that reported 14 leads but delivered 0">
-            <div className="scene" id="scene">
-              <div className="floor" />
-              <div className="mon">
-                <div className="mscr">
-                  <div className="win">
-                    <div className="wbar"><i /><i /><i /><span>Noticer</span></div>
-                    <div className="wbody">
-                      <div className="wlist">
-                        <div className="wh"><b>Notices</b><span className="spill">Sample</span></div>
-                        <p className="wsub">Northpeak Automation · 186 checked today</p>
-                        <div className="wg">Today</div>
-                        <div>
-                          {ROWS.map(([v, t, s, e], i) =>
-                            v === "catch" ? (
-                              <div className="r sel" key={i}><span className="m"><Mark v="bad" /></span><span><b>{t}</b><small>{s} · Slack alert sent</small></span><em style={{ color: "#FF3B30", fontWeight: 600 }}>0 of 14</em></div>
-                            ) : (
-                              <div className="r" key={i}><span className="m"><Mark v={v} /></span><span><b>{t}</b><small>{s}</small></span><em>{e}</em></div>
-                            ),
-                          )}
-                        </div>
-                      </div>
-                      <div className="wrc">
-                        <div className="wrh"><Disproved /></div>
-                        <div className="wkv">
-                          <div><span>Reference</span><span>R-73143</span></div>
-                          <div><span>Result</span><span>0 of 14 found</span></div>
-                          <div><span>Time</span><span>Today, 11:00</span></div>
-                          <div><span>Workflow</span><span>Lead capture to CRM</span></div>
-                          <div><span>Client</span><span>Brightline Dental</span></div>
-                          <div className="wn">
-                            <span>Note</span>
-                            <ul>
-                              <li><i style={{ background: "#FF3B30" }} />n8n said 14 leads were added. The CRM had 0.</li>
-                              <li><i style={{ background: "#007AFF" }} />11:01 Slack alert sent to #client-alerts.</li>
-                              <li><i style={{ background: "#34C759" }} />Fixed 11:22, before the client noticed.</li>
-                            </ul>
-                          </div>
-                          <div><span>Signature</span><span className="sig">Valid</span></div>
-                        </div>
-                        <span className="wraw">View raw JSON</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="chin" />
-              </div>
-              <div className="neck" /><div className="foot" />
-              <div className="dev hdev" id="heroDev">
-                <div className="scr">
-                  <div className="isl" />
-                  <div className="sb"><span>11:01</span><i /></div>
-                  <div className="note" id="note">
-                    <span className="ic">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#36C5F0" d="M9 3a2 2 0 100 4h2V5a2 2 0 00-2-2zm0 5H4a2 2 0 100 4h5a2 2 0 100-4z" /><path fill="#2EB67D" d="M21 9a2 2 0 10-4 0v2h2a2 2 0 002-2zm-5 0V4a2 2 0 10-4 0v5a2 2 0 104 0z" /><path fill="#ECB22E" d="M15 21a2 2 0 100-4h-2v2a2 2 0 002 2zm0-5h5a2 2 0 100-4h-5a2 2 0 100 4z" /><path fill="#E01E5A" d="M3 15a2 2 0 104 0v-2H5a2 2 0 00-2 2zm5 0v5a2 2 0 104 0v-5a2 2 0 10-4 0z" /></svg>
-                    </span>
-                    <div><b>#client-alerts<span>now</span></b><p>Noticer: Lead capture to CRM said 14 leads. Brightline Dental&apos;s CRM has 0.</p></div>
-                  </div>
-                  <div className="pnav"><span>‹ Notices</span><b>Receipt</b><span /></div>
-                  <div className="prc"><Slip s={SAMPLE} tz="UTC" sample /></div>
-                </div>
-              </div>
+          <Showcase />
+        </section>)}
+        {hero && (
+          <section className="hx-demo" id="demo">
+            <div className="wrap">
+              <h2 className="h2">Try the dashboard.</h2>
+              <p className="sub">Open any notice to see what Noticer found and why. Everything here is sample data.</p>
             </div>
-          </div>
-          <p className="shotcap">The ledger on your desk. The receipt in your pocket. Sample data. <a href="/live">See the live public audit</a></p>
-        </section>
+            <div className="hx-desk"><Showcase /></div>
+            <PhoneDemo />
+          </section>
+        )}
 
         <section className="dark" id="catch">
           <div className="wrap rv">
