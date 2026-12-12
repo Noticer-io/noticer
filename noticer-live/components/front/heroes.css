@@ -96,15 +96,15 @@
   .fd .pd-hint{padding:14px 18px 0;font-size:15px;color:#3C3C43}
   .fd .pd-back{border:0;background:none;font:inherit;font-size:18px;color:#007AFF;padding:4px 18px 8px;cursor:pointer}
   .fd .pd-head{text-align:center;padding:4px 18px 14px}
-  .fd .pd-head svg{width:60px;height:60px}
+  .fd .pd-head svg{width:60px;height:60px;display:block;margin:0 auto}
   .fd .pd-head h3{font-size:32px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
   .fd .pd-head p{font-size:16px;color:#3C3C43;margin-top:2px}
   .fd .pd-kv{margin:0;padding:0 18px}
   .fd .pd-kv>div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid #E0E0E5;font-size:17px}
   .fd .pd-kv dt{color:#000;font-weight:500}
   .fd .pd-kv dd{margin:0;color:#2C2C30;text-align:right}
-  .fd .pd-kv .note{display:block}
-  .fd .pd-kv .note dd{text-align:left;margin-top:6px}
+  .fd .pd-kv .pd-note{display:block}
+  .fd .pd-kv .pd-note dd{text-align:left;margin-top:6px}
   .fd .pd-kv ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:16px;line-height:1.35}
   .fd .pd-kv li{display:flex;gap:9px}
   .fd .pd-kv li i{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none}

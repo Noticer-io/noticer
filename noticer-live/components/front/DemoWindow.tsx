@@ -144,7 +144,7 @@ export function PhoneDemo() {
                 <div><dt>Client</dt><dd>{n.client}</dd></div>
                 <div><dt>Time</dt><dd>Today, {n.time}</dd></div>
                 <div><dt>Reference</dt><dd>{n.ref}</dd></div>
-                <div className="note"><dt>Note</dt><dd><ul>{n.notes.map(([c, t]) => <li key={t}><i style={{ background: c }} />{t}</li>)}</ul></dd></div>
+                <div className="pd-note"><dt>Note</dt><dd><ul>{n.notes.map(([c, t]) => <li key={t}><i style={{ background: c }} />{t}</li>)}</ul></dd></div>
                 <div><dt>Signature</dt><dd className={n.v === "mid" ? "nsig" : "sig"}>{n.v === "mid" ? "Waiting for evidence" : "Valid"}</dd></div>
               </dl>
             )}

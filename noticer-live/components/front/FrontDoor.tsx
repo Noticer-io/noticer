@@ -156,7 +156,7 @@ export function FrontDoor({ hero, hc }: { hero?: React.ReactNode; hc?: boolean }
                 <div><b>99.7%</b><span>proved</span></div>
                 <div><b>3</b><span>problems caught and fixed</span></div>
               </div>
-              <p className="caught"><b>Caught on 11 Dec:</b> lead capture reported 14 leads while the CRM had 0. Fixed in 21 minutes.</p>
+              <p className="caught"><b>Caught on 11 Dec:</b> lead capture reported 14 leads while the CRM had 0. Fixed in 22 minutes.</p>
               <p className="seal">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l5.5 2v4.3c0 3.6-2.4 6.3-5.5 7.7C4.9 13.6 2.5 10.9 2.5 7.3V3z" fill="#34C759" /><path d="M5.3 8.1l1.9 1.9 3.6-3.8" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 Independently checked and signed by Noticer. Sample report.
