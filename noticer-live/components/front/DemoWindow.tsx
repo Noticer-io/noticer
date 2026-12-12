@@ -57,7 +57,7 @@ export function DemoWindow() {
   const pick = (k: number) => { setI(k); setShowRaw(false); };
   return (
     <div className="win demo">
-      <div className="wbar"><i /><i /><i /><span>Noticer</span></div>
+      <div className="wbar"><span>Noticer</span><i /><i /><i /></div>
       <div className="wbody">
         <div className="wlist">
           <div className="wh"><b>Notices</b><span className="spill">Sample</span></div>
