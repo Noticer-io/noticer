@@ -7,9 +7,9 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["lati
 const display = Instrument_Serif({ variable: "--font-display", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
-  title: "Noticer · Proof your automations worked",
+  title: "Noticer · Find the n8n runs that never reached HubSpot",
   description:
-    "Your workflow says success. Noticer checks where the work was meant to land, and signs the proof.",
+    "Noticer checks each n8n run against the real HubSpot record and signs a receipt for every miss. Free scan for one client.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
