@@ -175,7 +175,7 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
           </div>
           <div className="steps rv">
             <div className="step"><span className="n">Step 1</span><b>Add one step to your workflow.</b><p>The Noticer step goes at the end of an n8n, Make or Zapier workflow and says what the run did.</p></div>
-            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result where the work was meant to land: a HubSpot contact, read with a read only key, or any public page or API you name.</p></div>
+            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result where the work was meant to land: a HubSpot contact (Noticer can only read contacts), or any public page or API you name.</p></div>
             <div className="step"><span className="n">Step 3</span><b>You hear first.</b><p>A Slack alert within minutes of a quiet failure, and a proof report for every client each month.</p></div>
           </div>
         </section>

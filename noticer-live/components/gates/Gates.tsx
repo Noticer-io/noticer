@@ -98,6 +98,14 @@ export function Gates() {
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 1600); };
   const copy = async (t: string, what = "Copied") => { try { await navigator.clipboard.writeText(t); flash(what); } catch { flash("Copy did not work"); } };
 
+  // Fallback: a HubSpot service key pasted by hand.
+  async function saveHubspot() {
+    setBusy(true); setErr("");
+    const r = await api<{ id: string }>("/api/v1/connections", { body: { provider: "hubspot", token: text.trim() } });
+    setBusy(false);
+    if (!r.ok) return setErr(r.data.error ?? "That did not work.");
+    setText(""); await load(); go({ v: "home" }); flash("HubSpot connected");
+  }
   // One click: HubSpot's own sign-in and approve screen, then back here. No tokens to copy.
   async function connectHubspot() {
     setBusy(true); setErr("");
@@ -211,6 +219,18 @@ export function Gates() {
         <p className="sub">HubSpot asks you to approve. Noticer can only read contacts, nothing else, and you can disconnect at any time.</p>
         {err && <p className="err">{err}</p>}
         <button className="action" disabled={busy} onClick={connectHubspot}>{busy ? "Opening HubSpot…" : hub ? "Reconnect HubSpot" : "Connect HubSpot"}</button>
+        <details style={{ marginTop: 18 }}>
+          <summary className="ghead" style={{ cursor: "pointer" }}>Or paste a HubSpot service key</summary>
+          <div className="grp">
+            <ol className="steps">
+              <li>In HubSpot open Development, then Keys, then Service keys, and click Create service key.</li>
+              <li>Name it Noticer. Add one scope: <b>crm.objects.contacts.read</b>.</li>
+              <li>Create it and copy the key. It starts with pat-. It is stored encrypted and never shown again.</li>
+            </ol>
+          </div>
+          <div className="grp"><input type="password" autoComplete="off" spellCheck={false} placeholder="pat-na1-…" value={text} onChange={(e) => setText(e.target.value)} aria-label="HubSpot service key" /></div>
+          <button className="action" disabled={busy || !text.trim()} onClick={saveHubspot}>{busy ? "Checking…" : "Connect with the key"}</button>
+        </details>
       </>
     );
   } else if (view.v === "zapier") {
