@@ -1,5 +1,6 @@
 // Three hero directions for review (2026-12-12). Not linked from the site. Each one leads with the
 // real signed receipt, uses dark text only, and keeps the live page's system font and blue.
+import type { ReactNode } from "react";
 import { Slip } from "@/components/receipt/Slip";
 import { SAMPLE } from "@/lib/receipt/model";
 import { SIGNUP } from "./Pricing";
@@ -123,9 +124,9 @@ export function HeroVersus() {
 
 /* D: the dashboard is the hero. A short line on top, then the working sample dashboard.
    Desktop gets the full window; phones get the full screen version they can tap through. */
-export function HeroDemo() {
+export function HeroDemo({ phone }: { phone?: ReactNode } = {}) {
   return (
-    <section className="hx hx-d">
+    <section className={`hx hx-d${phone ? " hx-d-alt" : ""}`}>
       <div className="hx-d-top">
         <h1 className="hx-d-h">See what really landed.</h1>
         <p className="hx-d-sub">Noticer checks every n8n, Make and Zapier run where the work should arrive.</p>
@@ -138,8 +139,12 @@ export function HeroDemo() {
         <span className="hx-d-how hx-d-how-m">Tap any notice to open its receipt.</span>
       </p>
       <div className="hx-d-win"><DemoWindow /></div>
-      <PhoneDemo />
-      <div className="hx-d-ctas-m"><Ctas /></div>
+      {phone ?? (
+        <>
+          <PhoneDemo />
+          <div className="hx-d-ctas-m"><Ctas /></div>
+        </>
+      )}
     </section>
   );
 }
