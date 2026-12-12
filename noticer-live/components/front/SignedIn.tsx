@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 import { Ledger } from "@/components/ledger/Ledger";
 import { supabase } from "@/components/watch/client";
 
-export const SIGNED_IN_HINT = `try{var s=localStorage.getItem("noticer-watch-auth");if(s&&JSON.parse(s).access_token)document.documentElement.setAttribute("data-signed-in","")}catch(e){}`;
+export const SIGNED_IN_HINT = `try{if(/[?&]site(=|&|$)/.test(location.search))throw 0;var s=localStorage.getItem("noticer-watch-auth");if(s&&JSON.parse(s).access_token)document.documentElement.setAttribute("data-signed-in","")}catch(e){}`;
 
 export function SignedInLedger() {
   const [mine, setMine] = useState(false);
   useEffect(() => {
     const root = document.documentElement;
+    // "/?site": a signed-in agency asked for the public home page (the logo in their ledger links here).
+    if (new URLSearchParams(location.search).has("site")) { root.removeAttribute("data-signed-in"); return; }
     // The inline hint only runs on a full page load; after an in-app link it runs again here.
     if (!root.hasAttribute("data-signed-in") && hasSavedSession()) root.setAttribute("data-signed-in", "");
     if (!root.hasAttribute("data-signed-in")) return; // a visitor: nothing to look up

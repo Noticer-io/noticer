@@ -519,6 +519,7 @@ export function Ledger({ mode = "public" }: { mode?: "public" | "mine" }) {
               <b>Your notices</b>
               <p>Every run your workflows report, checked where the work was meant to land, with a signed receipt. Tap a row to open it.</p>
               <div className="links">
+                <a href="/?site">Noticer home page</a>
                 <a href="/app/agency">Setup, clients and plan</a>
                 <a href="/live">Noticer&apos;s live public audit</a>
                 <a href="/docs#claims">API and n8n step</a>
@@ -550,7 +551,7 @@ export function Ledger({ mode = "public" }: { mode?: "public" | "mine" }) {
               {/* Notices */}
               <section className={`screen${fOn ? " grouped" : ""}${stack > 0 ? " under" : ""}`} hidden={tab !== "n"} aria-label="Notices">
                 <div className="lt">
-                  <div><h1>Noticer</h1><div className="sub">{subtitle}</div></div>
+                  <div><h1>{mine ? <a className="lt-home" href="/?site" aria-label="Noticer home page">Noticer</a> : "Noticer"}</h1><div className="sub">{subtitle}</div></div>
                   <button
                     className={`fbtn${fOn ? " on" : ""}`}
                     type="button"
