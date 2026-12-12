@@ -560,7 +560,7 @@ export function Ledger({ mode = "public" }: { mode?: "public" | "mine" }) {
               {/* Notices */}
               <section className={`screen${fOn ? " grouped" : ""}${stack > 0 ? " under" : ""}`} hidden={tab !== "n"} aria-label="Notices">
                 <div className="lt">
-                  <div><h1>{mine ? <a className="lt-home" href="/?site" aria-label="Noticer home page">Noticer</a> : "Noticer"}</h1><div className="sub">{subtitle}</div></div>
+                  <div><h1>{mine ? <a className="lt-home" href="/?site" aria-label="Noticer home page">Noticer</a> : "Noticer"}</h1><div className="sub">{subtitle}</div>{!mine && <div className="sub">Orange means the service answered but its real data needs a key, so Noticer will not call it proved.</div>}</div>
                   <button
                     className={`fbtn${fOn ? " on" : ""}`}
                     type="button"
