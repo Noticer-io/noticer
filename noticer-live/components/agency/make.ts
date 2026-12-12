@@ -15,7 +15,7 @@ const NOTE =
   "If Noticer is unreachable, the Ignore handler lets the scenario finish.";
 
 export function makeBlueprint(o: StepOptions = {}) {
-  const site = (o.site ?? "https://noticer-live.vercel.app").replace(/\/+$/, "");
+  const site = (o.site ?? "https://noticer.io").replace(/\/+$/, "");
   const body = JSON.stringify(
     {
       client: o.client ?? "Client name",
