@@ -284,3 +284,8 @@ html[data-signed-in] .fd.home{display:none}
 .fd .win.demo .wraw:hover{text-decoration-color:#007AFF}
 .fd .win.demo .wjson{margin:8px 0 0;padding:12px 14px;background:#F5F5F7;border-radius:8px;font:11.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:#1D1D1F;white-space:pre;overflow:auto;max-height:290px}
 .fd .win.demo .nsig{color:#A35A00!important;font-weight:500}
+.fd .win.demo .wsub,.fd .win.demo .wg,.fd .win.demo .r small,.fd .win.demo .r em,.fd .win.demo .wrh p,.fd .win.demo .wkv div>span:last-child,.fd .win.demo .wkv .wn ul{color:#3C3C43}
+.fd .win.demo .wkv div{font-size:13.5px}
+.fd .win.demo .wkv .wn ul{font-size:13px}
+.fd .win.demo .r small,.fd .win.demo .r em{font-size:12.5px}
+.fd .win.demo .wkv .sig{color:#1E7F3A!important;font-weight:600}
