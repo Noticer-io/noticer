@@ -89,9 +89,9 @@ export function FreeScan(props: {
 }) {
   const { offer, claims, client, n8nConnected, hubspotConnected } = props;
   const { busy, go } = useOfferCheckout(props.setNotice);
-  // Fixed when the page opens: the window the counts cover.
-  const [openedAt] = useState(() => Date.now());
-  const since = openedAt - offer.scan_days * 86_400_000;
+  // The window the counts cover: the scan's days, up to the newest check.
+  const newest = claims.reduce((m, c) => Math.max(m, Date.parse(c.created_at) || 0), 0);
+  const since = newest - offer.scan_days * 86_400_000;
   const runs = claims.filter((c) => c.kind === "run" && Date.parse(c.created_at) >= since);
   const count = (v: Verdict) => runs.filter((c) => c.verdict === v).length;
   const misses = runs.filter((c) => c.verdict === "DISPROVED");

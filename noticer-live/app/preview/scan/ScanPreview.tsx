@@ -4,7 +4,8 @@ import { useState } from "react";
 import { FreeScan, WatchOffer, type Offer, type ScanClaim } from "@/components/agency/FreeScan";
 
 const OFFER: Offer = { reports: [], watching: [], scan_days: 7, report_price: 149, watch_price: 49 };
-const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+const BASE = Date.parse("2026-12-12T20:00:00Z");
+const ago = (h: number) => new Date(BASE - h * 3_600_000).toISOString();
 const claim = (i: number, verdict: ScanClaim["verdict"], workflow: string, finding: string, h: number): ScanClaim => ({
   id: `s${i}`, kind: "run", claimed_count: 1, record_id: String(9000 + i), verdict, finding, receipt_id: null, public_id: null, workflow, client: "Acme Dental", created_at: ago(h),
 });
