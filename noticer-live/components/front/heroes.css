@@ -122,7 +122,7 @@
 .fd .hx-d-sub{font-size:clamp(19px,1.8vw,21px);line-height:1.45;color:var(--hx-body);font-weight:450;margin-top:12px;max-width:44em;letter-spacing:-.012em}
 .fd .hx-d-ctas .hx-ctas{margin-top:18px}
 .fd .hx-d-ctas-m{display:none}
-.fd .hx-d-win{max-width:1120px;height:548px;margin:26px auto 0;border-radius:14px;overflow:hidden;border:1px solid #C9C9CF;box-shadow:0 40px 80px -40px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.06)}
+.fd .hx-d-win{max-width:1120px;height:572px;margin:26px auto 0;border-radius:14px;overflow:hidden;border:1px solid #C9C9CF;box-shadow:0 40px 80px -40px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.06)}
 .fd .hx-d-win .win.demo{border-radius:0;font-size:15px}
 .fd .hx-d-win .win.demo .wbar{height:34px}
 .fd .hx-d-win .win.demo .wbar i{width:12px;height:12px}
@@ -130,8 +130,9 @@
 .fd .hx-d-win .win.demo .wbody{grid-template-columns:400px 1fr}
 .fd .hx-d-win .win.demo .wh b{font-size:28px}
 .fd .hx-d-win .win.demo .wsub{font-size:14.5px}
-.fd .hx-d-win .win.demo .wg{font-size:14px;padding:8px 18px 4px}
-.fd .hx-d-win .win.demo .wlist .r{padding:9px 18px;grid-template-columns:28px minmax(0,1fr) auto}
+.fd .hx-d-win .win.demo .wg,.fd .hx-d-win .win.demo .whint{display:none}
+.fd .hx-d-win .win.demo .wsub{padding-bottom:10px}
+.fd .hx-d-win .win.demo .wlist .r{padding:8px 18px;grid-template-columns:28px minmax(0,1fr) auto}
 .fd .hx-d-win .win.demo .wlist .r .m svg{width:28px;height:28px;display:block}
 .fd .hx-d-win .win.demo .wlist .r b{font-size:16.5px}
 .fd .hx-d-win .win.demo .r small,.fd .hx-d-win .win.demo .r em{font-size:14.5px}
