@@ -9,7 +9,7 @@ export interface StepOptions {
 }
 
 export function n8nTemplate(o: StepOptions = {}) {
-  const site = (o.site ?? "https://noticer-live.vercel.app").replace(/\/+$/, "");
+  const site = (o.site ?? "https://noticer.io").replace(/\/+$/, "");
   const client = (o.client ?? "Client name").replace(/'/g, "\\'");
   const every = o.everyMinutes ?? 60;
   const body =

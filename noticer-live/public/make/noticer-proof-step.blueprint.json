@@ -12,7 +12,7 @@
       "mapper": {
         "ca": "",
         "qs": [],
-        "url": "https://noticer-live.vercel.app/api/v1/claims",
+        "url": "https://noticer.io/api/v1/claims",
         "data": "{\n  \"client\": \"Client name\",\n  \"workflow\": \"Scenario name\",\n  \"count\": 1,\n  \"expected_every_minutes\": 60\n}",
         "gzip": true,
         "method": "post",

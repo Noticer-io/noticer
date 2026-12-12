@@ -23,7 +23,7 @@ export default function Docs() {
           and, when you give a <code>target_url</code>, that the result really exists there. Get a key at <Link href="/app/agency" className="underline underline-offset-4">your agency dashboard</Link>,
           or import the <a href="/n8n/noticer-proof-step.json" className="underline underline-offset-4">n8n template</a> or the <a href="/make/noticer-proof-step.blueprint.json" className="underline underline-offset-4">Make blueprint</a>.
         </p>
-        <pre className={`mt-3 ${code}`}>{`curl -X POST https://noticer-live.vercel.app/api/v1/claims \\
+        <pre className={`mt-3 ${code}`}>{`curl -X POST https://noticer.io/api/v1/claims \\
   -H 'Authorization: Bearer nk_...' \\
   -H 'content-type: application/json' \\
   -d '{"client":"Acme Dental","workflow":"New leads to CRM","count":14,"expected_every_minutes":60}'
@@ -46,7 +46,7 @@ export default function Docs() {
 
         <h2 className="mt-10 text-[20px] font-bold">POST /api/verify</h2>
         <p className="mt-2 text-[15px] text-[#475569]">Open endpoint, limited to 10 checks a minute per IP. Public addresses only, 5 second timeout, first 1 MB read.</p>
-        <pre className={`mt-3 ${code}`}>{`curl -X POST https://noticer-live.vercel.app/api/verify \\
+        <pre className={`mt-3 ${code}`}>{`curl -X POST https://noticer.io/api/verify \\
   -H 'content-type: application/json' \\
   -d '{"targetUrl":"https://status.openai.com/api/v2/status.json","expectationType":"valid_json"}'`}</pre>
         <p className="mt-3 text-[15px] text-[#475569]">

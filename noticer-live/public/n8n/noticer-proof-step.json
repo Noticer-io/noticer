@@ -15,7 +15,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://noticer-live.vercel.app/api/v1/claims",
+        "url": "https://noticer.io/api/v1/claims",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

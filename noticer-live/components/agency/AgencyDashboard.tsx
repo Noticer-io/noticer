@@ -76,7 +76,7 @@ export function AgencyDashboard() {
   const [slack, setSlack] = useState("");
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState("");
-  const [origin, setOrigin] = useState("https://noticer-live.vercel.app");
+  const [origin, setOrigin] = useState("https://noticer.io");
 
   const load = useCallback(async () => {
     const r = await api<Feed>("/api/agency/feed");
