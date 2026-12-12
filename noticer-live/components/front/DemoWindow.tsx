@@ -57,7 +57,7 @@ export function DemoWindow() {
   const pick = (k: number) => { setI(k); setShowRaw(false); };
   return (
     <div className="win demo">
-      <div className="wbar"><span>Noticer</span><i /><i /><i /></div>
+      <div className="wbar"><span>Noticer Receipt Log</span><i /><i /><i /></div>
       <div className="wbody">
         <div className="wlist">
           <div className="wh"><b>Notices</b><span className="spill">Sample</span></div>
@@ -115,6 +115,7 @@ export function PhoneDemo() {
   return (
     <div className="pdemo">
       <div className="pd-screen" ref={box} style={{ scrollMarginTop: 48 }}>
+        <p className="pd-app">Noticer Receipt Log</p>
         {n === null ? (
           <>
             <div className="pd-top"><b>Notices</b><span className="spill">Sample</span></div>

@@ -161,3 +161,21 @@
   .fd .hx-d .pd-screen{min-height:calc(100svh - 48px)}
   .fd .hx-d-ctas-m{display:block;padding:0 20px}
 }
+/* D: make it obvious the window can be used */
+.fd .hx-d-sub{max-width:none}
+.fd .hx-d-try{max-width:1120px;margin:22px auto 0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:19px;line-height:1.3;color:#1D1D1F;letter-spacing:-.012em}
+.fd .hx-d-try b{font-weight:700;color:#0058C4}
+.fd .hx-d-how{color:#2C2C30;font-weight:450}
+.fd .hx-d-how-m{display:none}
+.fd .hx-d-dot{position:relative;width:12px;height:12px;border-radius:50%;background:#0071E3;flex:none}
+.fd .hx-d-dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #0071E3;opacity:0;animation:hxPing 2.2s ease-out infinite}
+@keyframes hxPing{0%{transform:scale(.6);opacity:.7}80%,100%{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fd .hx-d-dot::after{animation:none;opacity:.35}}
+.fd .hx-d-try + .hx-d-win{margin-top:12px}
+.fd .pd-app{margin:-18px 0 14px;padding:11px 18px;text-align:center;font-size:15px;font-weight:600;color:#1D1D1F;background:#F6F6F6;border-bottom:1px solid #E5E5EA}
+@media (max-width:699px){
+  .fd .hx-d-try{padding:0 20px;margin-top:18px;font-size:18px}
+  .fd .hx-d-how-d{display:none}
+  .fd .hx-d-how-m{display:inline}
+  .fd .hx-d-try + .hx-d-win + .pdemo{margin-top:12px}
+}

@@ -128,9 +128,15 @@ export function HeroDemo() {
     <section className="hx hx-d">
       <div className="hx-d-top">
         <h1 className="hx-d-h">See what really landed.</h1>
-        <p className="hx-d-sub">Noticer checks every n8n, Make and Zapier run where the work should arrive. Open a notice below to try it. Sample data.</p>
+        <p className="hx-d-sub">Noticer checks every n8n, Make and Zapier run where the work should arrive.</p>
         <div className="hx-d-ctas"><Ctas /></div>
       </div>
+      <p className="hx-d-try">
+        <span className="hx-d-dot" aria-hidden="true" />
+        <b>Try the interactive interface</b>
+        <span className="hx-d-how hx-d-how-d">Click any notice to open its receipt. Sample data.</span>
+        <span className="hx-d-how hx-d-how-m">Tap any notice to open its receipt.</span>
+      </p>
       <div className="hx-d-win"><DemoWindow /></div>
       <PhoneDemo />
       <div className="hx-d-ctas-m"><Ctas /></div>
