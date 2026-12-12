@@ -344,3 +344,6 @@ html[data-signed-in] .fd.home{display:none}
 @media (max-width:520px){.fd .tier{padding:20px 18px}}
 /* Phone width: the phone with the alert and the receipt is the hero object; the desk monitor steps aside. */
 @media (max-width:699px){.fd .shot{margin:32px -20px 0}.fd .mon,.fd .neck,.fd .foot,.fd .floor{display:none}}
+.fd .tier .tp small{font-family:var(--sans)}
+/* Phone width: the hero phone already shows the receipt, so the three receipt copies step aside. */
+@media (max-width:560px){.fd .trio{display:none}.fd .tier .tw{display:none}.fd .tiers{gap:12px}}
