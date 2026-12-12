@@ -1,6 +1,6 @@
 -- 007: email alerts (opt in) and the day-by-day counts for the monthly proof scorecard.
 --
--- NOT APPLIED YET. Run it by hand in the Watch database's SQL editor when email alerts and the
+-- APPLIED to the Watch database on Dec 12 2026 (21:3x UTC). Kept here as the record. Originally: when email alerts and the
 -- full scorecard should go live. The website works before it is applied: email alerts are
 -- skipped and the scorecard shows only the numbers it can work out without it.
 --

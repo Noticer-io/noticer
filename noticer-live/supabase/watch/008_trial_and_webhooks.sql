@@ -1,7 +1,7 @@
 -- 008: the 14 day Agency trial for new accounts, alerts to any https webhook, and plan
 -- limits that hold after a trial or a paid plan ends.
 --
--- NOT APPLIED YET. Run it by hand in the Watch database's SQL editor, after 007, when these
+-- APPLIED to the Watch database on Dec 12 2026 (21:3x UTC), after 007. Kept here as the record. Originally: when these
 -- changes go live. The website works before it is applied: no trial is shown, and the alert
 -- link still takes only Slack links.
 
