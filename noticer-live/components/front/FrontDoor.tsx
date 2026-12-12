@@ -20,7 +20,7 @@ export function Nav() {
         <a className="l" href="/#report">Reports</a>
         <a className="l" href="/#price">Pricing</a>
         <a className="l" href="/live">Live audit</a>
-        <a className="si" href="/login?next=/">Sign in</a>
+        <a className="si" href="/login?next=/app/agency">Sign in</a>
         <a className="pill" href={SIGNUP}>Start free</a>
       </div>
     </nav>
@@ -36,7 +36,10 @@ export function Footer() {
           <a href="/live">Live public audit</a>
           <a href="/pricing">Pricing</a>
           <a href="/docs">API docs</a>
-          <a href="/login?next=/">Sign in</a>
+          <a href="/login?next=/app/agency">Sign in</a>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+          <a href="mailto:hello@noticer.io">hello@noticer.io</a>
         </nav>
         <span>Slack alerts and monthly reports included. Workflow steps send counts and record ids only. The optional HubSpot check also receives each form&rsquo;s email: Noticer keeps it encrypted until the check runs, then deletes it and keeps only a one way fingerprint.</span>
       </div>
@@ -172,7 +175,7 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
           </div>
           <div className="steps rv">
             <div className="step"><span className="n">Step 1</span><b>Add one step to your workflow.</b><p>The Noticer step goes at the end of an n8n, Make or Zapier workflow and says what the run did.</p></div>
-            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result where the work was meant to land: a HubSpot contact, read with a read only key, or any public page or API you name.</p></div>
+            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result where the work was meant to land: a HubSpot contact (Noticer can only read contacts), or any public page or API you name.</p></div>
             <div className="step"><span className="n">Step 3</span><b>You hear first.</b><p>A Slack alert within minutes of a quiet failure, and a proof report for every client each month.</p></div>
           </div>
         </section>
