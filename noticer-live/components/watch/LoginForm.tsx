@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, readTrial, supabase } from "./client";
+import { Wordmark } from "@/components/brand/Wordmark";
 
 export function LoginForm() {
   const [mode, setMode] = useState<"signup" | "signin">("signin");
@@ -51,50 +52,63 @@ export function LoginForm() {
     window.location.assign(next);
   };
 
-  const field = "w-full rounded-xl border border-[#D2D2D7] bg-white px-4 py-3 text-[17px] text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:outline-none focus:ring-4 focus:ring-[#0071E3]/15";
+  const field = "w-full rounded-lg border border-[var(--nt-line)] bg-white px-4 py-3 text-[16px] text-[var(--nt-ink)] placeholder:text-[var(--nt-ink-3)] transition-colors focus:border-[var(--nt-ink)] focus:outline-none";
+  const signup = mode === "signup";
   return (
-    <div className="fixed inset-0 overflow-auto bg-[#F5F5F7] text-[#1D1D1F]" style={{ fontFamily: '-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif', letterSpacing: "-.01em" }}>
-      <main className="mx-auto flex min-h-full w-full max-w-[420px] flex-col justify-center gap-6 px-5 py-16">
-        <a href="/" className="flex items-center gap-2 text-[19px] font-semibold text-[#1D1D1F]">
-          <svg viewBox="0 0 26 26" width="24" height="24" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#0071E3" /><path d="M7.5 13.4l3.6 3.6 7.4-7.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          Noticer
-        </a>
-        <div>
-          <h1 className="text-[34px] font-bold tracking-[-0.03em]">{mode === "signup" ? "Start free" : "Sign in"}</h1>
-          <p className="mt-2 text-[17px] text-[#6E6E73]">
-            {mode === "signup"
-              ? next.startsWith("/app/agency")
-                ? "The Agency plan free for 14 days, then Free for one client. No card. Your first signed receipt comes the first time your workflow runs."
-                : hasTrial
-                ? "Your trial dashboard moves into your account and keeps running every hour."
-                : "Free for one client and 1,000 checks a month. No card."
-              : "Welcome back. Your notices are waiting."}
+    <div className="nt-page fixed inset-0 overflow-auto">
+      <div className="grid min-h-full lg:grid-cols-[1fr_minmax(420px,44%)]">
+        <main className="flex min-h-full flex-col px-6 py-8 sm:px-10">
+          <Link href="/" className="self-start text-[var(--nt-ink)]" aria-label="Noticer home"><Wordmark size={26} /></Link>
+          <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12">
+            <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-[var(--nt-ink-3)]">{signup ? "Free account" : "Welcome back"}</p>
+            <h1 className="nt-display mt-3 text-[44px] leading-[1.05] sm:text-[52px]">{signup ? "Start free" : "Sign in"}</h1>
+            <p className="mt-4 text-[16px] leading-relaxed text-[var(--nt-ink-2)]">
+              {signup
+                ? next.startsWith("/app/agency")
+                  ? "The Agency plan free for 14 days, then Free for one client. No card. Your first signed receipt comes the first time your workflow runs."
+                  : hasTrial
+                  ? "Your trial dashboard moves into your account and keeps running every hour."
+                  : "Free for one client and 1,000 checks a month. No card."
+                : "Welcome back. Your notices are waiting."}
+            </p>
+            <form onSubmit={submit} className="mt-9 flex flex-col gap-5">
+              <div>
+                <label htmlFor="email" className="mb-2 block text-[13px] font-medium text-[var(--nt-ink-2)]">Email</label>
+                <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} placeholder="you@agency.com" />
+              </div>
+              <div>
+                <label htmlFor="password" className="mb-2 block text-[13px] font-medium text-[var(--nt-ink-2)]">Password</label>
+                <input id="password" type="password" required minLength={8} maxLength={72} autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={field} placeholder={signup ? "At least 8 characters" : ""} />
+              </div>
+              {error && <p role="alert" className="rounded-lg bg-[var(--nt-problem-bg)] px-4 py-3 text-[15px] text-[var(--nt-problem)]">{error}</p>}
+              <button type="submit" disabled={busy} className="mt-1 cursor-pointer rounded-lg bg-[var(--nt-ink)] px-5 py-3.5 text-[16px] font-medium text-white transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-60">
+                {busy ? "One moment…" : signup ? "Create free account" : "Sign in"}
+              </button>
+            </form>
+            <p className="mt-6 text-[15px] text-[var(--nt-ink-2)]">
+              {signup ? "Already have an account? " : "New to Noticer? "}
+              <button type="button" onClick={() => { setMode(signup ? "signin" : "signup"); setError(""); }} className="cursor-pointer font-medium text-[var(--nt-ink)] underline decoration-[var(--nt-line)] underline-offset-4 hover:decoration-[var(--nt-ink)]">
+                {signup ? "Sign in" : "Start free"}
+              </button>
+            </p>
+          </div>
+          <p className="mx-auto w-full max-w-[400px] text-[13px] leading-relaxed text-[var(--nt-ink-3)]">
+            One free account per person. Use Noticer only on workflows and sites you run or are allowed to check. <Link href="/pricing" className="underline underline-offset-2 hover:text-[var(--nt-ink)]">Plans and pricing</Link> · <Link href="/terms" className="underline underline-offset-2 hover:text-[var(--nt-ink)]">Terms</Link> · <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--nt-ink)]">Privacy</Link>
           </p>
-        </div>
-        <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,.06)]">
+        </main>
+        <aside className="hidden flex-col justify-between bg-[var(--nt-ink)] p-12 text-[#ECEAE4] lg:flex" aria-label="What you get">
+          <p className="text-[13px] uppercase tracking-[0.14em] text-[#8F8C85]">What Noticer does</p>
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-[13px] font-semibold text-[#6E6E73]">Email</label>
-            <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} placeholder="you@agency.com" />
+            <p className="nt-display text-[40px] leading-[1.1] text-white">Your workflow says it worked. Noticer checks that it did.</p>
+            <ul className="mt-10 space-y-5 text-[15px] leading-relaxed text-[#BDBAB2]">
+              <li className="border-t border-white/10 pt-5"><span className="text-white">Every run checked</span> where the work should land.</li>
+              <li className="border-t border-white/10 pt-5"><span className="text-white">A signed receipt</span> for every verdict.</li>
+              <li className="border-t border-white/10 pt-5"><span className="text-white">A monthly proof report</span> for each client.</li>
+            </ul>
           </div>
-          <div>
-            <label htmlFor="password" className="mb-1.5 block text-[13px] font-semibold text-[#6E6E73]">Password</label>
-            <input id="password" type="password" required minLength={8} maxLength={72} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={field} placeholder={mode === "signup" ? "At least 8 characters" : ""} />
-          </div>
-          {error && <p role="alert" className="rounded-xl bg-[#FF3B30]/10 px-3.5 py-2.5 text-[15px] text-[#C4271D]">{error}</p>}
-          <button type="submit" disabled={busy} className="cursor-pointer rounded-full bg-[#0071E3] px-5 py-3 text-[17px] font-medium text-white transition-all hover:bg-[#0077ED] active:scale-[0.98] disabled:opacity-60">
-            {busy ? "One moment…" : mode === "signup" ? "Create free account" : "Sign in"}
-          </button>
-        </form>
-        <p className="text-[15px] text-[#6E6E73]">
-          {mode === "signup" ? "Already have an account? " : "New to Noticer? "}
-          <button type="button" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setError(""); }} className="cursor-pointer font-medium text-[#0066CC] hover:underline">
-            {mode === "signup" ? "Sign in" : "Start free"}
-          </button>
-        </p>
-        <p className="text-[13px] text-[#86868B]">
-          One free account per person. Use Noticer only on workflows and sites you run or are allowed to check. <Link href="/pricing" className="text-[#0066CC] hover:underline">Plans and pricing</Link> · <Link href="/terms" className="text-[#0066CC] hover:underline">Terms</Link> · <Link href="/privacy" className="text-[#0066CC] hover:underline">Privacy</Link>
-        </p>
-      </main>
+          <p className="text-[13px] text-[#8F8C85]">No card to start.</p>
+        </aside>
+      </div>
     </div>
   );
 }

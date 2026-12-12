@@ -7,6 +7,7 @@ import { api, supabase } from "@/components/watch/client";
 import { ConnectN8n } from "./ConnectN8n";
 import { n8nTemplate } from "./n8n";
 import { makeBlueprint } from "./make";
+import { Wordmark } from "@/components/brand/Wordmark";
 
 type Verdict = "PROVED" | "DISPROVED" | "INCONCLUSIVE";
 
@@ -31,9 +32,9 @@ const PLAN_NAME = { free: "Free", solo: "Solo", agency: "Agency", scale: "Scale"
 const SUPPORT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@noticer.io";
 const WORD: Record<Verdict, string> = { PROVED: "Verified", DISPROVED: "Problem", INCONCLUSIVE: "Not certified" };
 const PILL: Record<Verdict, string> = {
-  PROVED: "bg-[#E7F6EF] text-[#047857]",
-  DISPROVED: "bg-[#FDECEC] text-[#B91C1C]",
-  INCONCLUSIVE: "bg-[#FDF4E3] text-[#A35A00]",
+  PROVED: "bg-[var(--nt-proved-bg)] text-[var(--nt-proved)]",
+  DISPROVED: "bg-[var(--nt-problem-bg)] text-[var(--nt-problem)]",
+  INCONCLUSIVE: "bg-[var(--nt-caution-bg)] text-[var(--nt-caution)]",
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const when = (iso: string) => {
@@ -43,27 +44,27 @@ const when = (iso: string) => {
 const every = (m: number | null) => (m === null ? "no schedule set" : m < 60 ? `every ${m} min` : m % 1440 === 0 ? `every ${m / 1440} day${m === 1440 ? "" : "s"}` : `every ${Math.round(m / 60)} h`);
 
 function Pill({ v }: { v: Verdict | null }) {
-  if (!v) return <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[13px] text-[#64748B]">No runs yet</span>;
+  if (!v) return <span className="rounded-full bg-[var(--nt-line-2)] px-2.5 py-0.5 text-[13px] text-[var(--nt-ink-2)]">No runs yet</span>;
   return <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${PILL[v]}`}>{WORD[v]}</span>;
 }
 
 /** Checks used this month against the plan. Going over never stops anything. */
 function UsageMeter({ used, limit }: { used: number; limit: number }) {
   const pct = limit > 0 ? used / limit : 0;
-  const color = pct >= 1 ? "#FF3B30" : pct >= 0.8 ? "#FF9500" : "#34C759";
+  const color = pct >= 1 ? "var(--nt-problem)" : pct >= 0.8 ? "var(--nt-caution)" : "var(--nt-ink)";
   return (
     <div className="mt-4">
-      <div className="flex justify-between text-[13px] text-[#64748B]">
+      <div className="flex justify-between text-[13px] text-[var(--nt-ink-2)]">
         <span>Checks this month</span>
         <span>{used.toLocaleString("en-US")} of {limit.toLocaleString("en-US")}</span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F1F5F9]" role="progressbar" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} aria-label="Checks used this month">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--nt-line-2)]" role="progressbar" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} aria-label="Checks used this month">
         <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct * 100)}%`, background: color }} />
       </div>
       {pct >= 1 ? (
-        <p className="mt-2 text-[13px] text-[#B91C1C]">You have used this month&apos;s checks. Nothing stops: checking carries on, and you can move up a plan for next month.</p>
+        <p className="mt-2 text-[13px] text-[var(--nt-problem)]">You have used this month&apos;s checks. Nothing stops: checking carries on, and you can move up a plan for next month.</p>
       ) : pct >= 0.8 ? (
-        <p className="mt-2 text-[13px] text-[#A35A00]">You have used {Math.floor(pct * 100)}% of this month&apos;s checks. Nothing stops if you go over.</p>
+        <p className="mt-2 text-[13px] text-[var(--nt-caution)]">You have used {Math.floor(pct * 100)}% of this month&apos;s checks. Nothing stops if you go over.</p>
       ) : null}
     </div>
   );
@@ -84,6 +85,9 @@ export function AgencyDashboard() {
   const [copied, setCopied] = useState("");
   const [origin, setOrigin] = useState("https://noticer.io");
   const [want, setWant] = useState<string | null>(null);
+  const [view, setView] = useState<"home" | "plans" | "account">("home");
+  const [conns, setConns] = useState<{ id: string; provider: string; label: string; last_ok_at: string | null }[] | null>(null);
+  const [hubBusy, setHubBusy] = useState(false);
 
   const load = useCallback(async () => {
     const r = await api<Feed>("/api/agency/feed");
@@ -112,7 +116,10 @@ export function AgencyDashboard() {
       const p = new URLSearchParams(window.location.search);
       if (p.get("upgraded")) setNotice("Thank you. Your plan is being switched on; it can take a few seconds to show here.");
       const w = p.get("want");
-      if (w && /^(solo|agency|scale)$/.test(w)) setWant(w);
+      if (w && /^(solo|agency|scale)$/.test(w)) {
+        setWant(w);
+        setView("plans");
+      }
       if (p.size) window.history.replaceState(null, "", "/app/agency");
       await load();
     })();
@@ -128,12 +135,6 @@ export function AgencyDashboard() {
     return () => clearInterval(t);
   }, [waiting, load]);
 
-  // A plan picked on the pricing page: bring the plan box into view once the dashboard is loaded.
-  const loaded = Boolean(feed);
-  useEffect(() => {
-    if (!want || !loaded) return;
-    document.getElementById("plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [want, loaded]);
 
   const copy = async (text: string, what: string) => {
     try {
@@ -143,6 +144,26 @@ export function AgencyDashboard() {
     } catch {
       /* clipboard blocked */
     }
+  };
+
+  const loadConns = useCallback(async () => {
+    const r = await api<{ connections?: { id: string; provider: string; label: string; last_ok_at: string | null }[] }>("/api/v1/connections");
+    if (r.ok) setConns(r.data.connections ?? []);
+  }, []);
+  const go = (v: "home" | "plans" | "account") => {
+    setView(v);
+    if (v === "account") void loadConns();
+    window.scrollTo?.(0, 0);
+  };
+  // One click: HubSpot's own sign-in and approve screen. Same route as the Gates page.
+  const connectHubspot = async () => {
+    setHubBusy(true);
+    const r = await api<{ url?: string }>("/api/v1/connections/hubspot/start", { method: "POST" });
+    if (!r.ok || !r.data.url) {
+      setHubBusy(false);
+      return setNotice(r.data.error ?? "HubSpot could not be opened. Try again in a minute.");
+    }
+    window.location.assign(r.data.url);
   };
 
   const createKey = async () => {
@@ -222,7 +243,7 @@ export function AgencyDashboard() {
 
   if (!feed) {
     return (
-      <div className="board-page min-h-screen bg-[#F8F7F4] px-6 py-24 text-center text-[#64748B]">
+      <div className="nt-page min-h-screen px-6 py-24 text-center text-[var(--nt-ink-2)]">
         {notice || "Loading your dashboard…"}
       </div>
     );
@@ -230,30 +251,43 @@ export function AgencyDashboard() {
 
   const flowById = new Map(feed.flows.map((f) => [f.id, f]));
   const clientById = new Map(feed.clients.map((c) => [c.id, c]));
-  const firstRun = feed.clients.length === 0;
+  const noRuns = feed.claims.length === 0;
   const curl = `curl -X POST ${origin}/api/v1/claims \\
   -H "Authorization: Bearer ${newKey ?? "nk_YOUR_KEY"}" \\
   -H "content-type: application/json" \\
   -d '{"client":"${clientLabel.trim() || "Acme Dental"}","workflow":"New leads to CRM","count":14,"expected_every_minutes":60}'`;
 
-  const card = "rounded-2xl border border-[#E8E5DE] bg-white";
-  const btn = "cursor-pointer rounded-full bg-[#0F172A] px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-60";
-  const quiet = "cursor-pointer rounded-full border border-[#D9D4C7] bg-white px-4 py-2 text-[14px] text-[#334155] hover:border-[#0F172A]";
+  const card = "rounded-xl border border-[var(--nt-line)] bg-white";
+  const btn = "cursor-pointer rounded-lg bg-[var(--nt-ink)] px-5 py-2.5 text-[15px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60";
+  const quiet = "cursor-pointer rounded-lg border border-[var(--nt-line)] bg-white px-4 py-2 text-[14px] text-[var(--nt-ink)] transition-colors hover:border-[var(--nt-ink)] disabled:opacity-60";
+  const field = "min-w-0 rounded-lg border border-[var(--nt-line)] bg-white px-4 py-2.5 text-[15px] outline-none focus:border-[var(--nt-ink)]";
+  const kicker = "text-[12px] font-medium uppercase tracking-[0.14em] text-[var(--nt-ink-3)]";
+  const hubspot = conns?.find((c) => c.provider === "hubspot");
+  const n8nConns = conns?.filter((c) => c.provider === "n8n") ?? [];
+  const tab = (v: "home" | "plans" | "account", label: string) => (
+    <button
+      type="button"
+      onClick={() => go(v)}
+      aria-current={view === v ? "page" : undefined}
+      className={`cursor-pointer border-b-2 px-1 pb-3 pt-1 text-[15px] transition-colors ${view === v ? "border-[var(--nt-ink)] text-[var(--nt-ink)]" : "border-transparent text-[var(--nt-ink-2)] hover:text-[var(--nt-ink)]"}`}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div className="board-page min-h-screen bg-[#F8F7F4] text-[#0F172A]">
-      <header className="border-b border-[#E8E5DE]">
-        <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-3 px-6 py-5">
+    <div className="nt-page board-page min-h-screen">
+      <header className="border-b border-[var(--nt-line)] bg-[var(--nt-paper)]">
+        <div className="mx-auto flex w-full max-w-[1080px] items-center justify-between gap-3 px-5 pt-5 sm:px-8">
           <div className="flex items-center gap-3">
-            <Link href="/" className="text-[18px] font-extrabold tracking-[0.04em]">NOTICER</Link>
-            <span className="rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[12px] font-semibold text-white">{PLAN_NAME[feed.plan]}</span>
+            <Link href="/" className="text-[var(--nt-ink)]" aria-label="Noticer home"><Wordmark size={24} /></Link>
+            <span className="rounded-full border border-[var(--nt-line)] px-2.5 py-0.5 text-[12px] text-[var(--nt-ink-2)]">{feed.trial_until ? "Agency trial" : PLAN_NAME[feed.plan]}</span>
           </div>
-          <div className="flex items-center gap-4 text-[14px] text-[#475569]">
-            <span className="hidden sm:inline">{email}</span>
-            <Link href="/app" className="hover:text-[#0F172A]">Site checks</Link>
+          <div className="flex items-center gap-4 text-[14px] text-[var(--nt-ink-2)]">
+            <span className="hidden md:inline">{email}</span>
             <button
               type="button"
-              className="cursor-pointer hover:text-[#0F172A]"
+              className="cursor-pointer hover:text-[var(--nt-ink)]"
               onClick={async () => {
                 await supabase().auth.signOut();
                 window.location.assign("/");
@@ -263,281 +297,383 @@ export function AgencyDashboard() {
             </button>
           </div>
         </div>
+        <nav aria-label="Dashboard" className="mx-auto mt-4 flex w-full max-w-[1080px] gap-6 px-5 sm:px-8">
+          {tab("home", "Overview")}
+          {tab("plans", "Plans")}
+          {tab("account", "Account")}
+        </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-[1100px] space-y-8 px-6 py-10">
+      <main className="mx-auto w-full max-w-[1080px] space-y-10 px-5 py-10 sm:px-8 sm:py-14">
         {notice && (
-          <p role="status" className="rounded-xl border border-[#E8D9A8] bg-[#FBF5E3] px-4 py-3 text-[15px] text-[#6B5414]">
-            {notice} <button type="button" className="ml-2 cursor-pointer underline" onClick={() => setNotice("")}>Dismiss</button>
+          <p role="status" className="rounded-lg border border-[var(--nt-line)] bg-white px-4 py-3 text-[15px] text-[var(--nt-ink)]">
+            {notice} <button type="button" className="ml-2 cursor-pointer text-[var(--nt-ink-2)] underline underline-offset-4" onClick={() => setNotice("")}>Dismiss</button>
           </p>
         )}
 
-        {feed.claims.length > 0 && feed.claims.length <= 3 && feed.claims[feed.claims.length - 1].receipt_id && (
-          <section className={`${card} border-[#BFE5D2] bg-[#F2FBF6] p-5`}>
-            <p className="text-[17px] font-semibold text-[#065F46]">Your first check is in.</p>
-            <p className="mt-1 text-[15px] text-[#334155]">
-              Every run from now on gets a verdict and a signed receipt like this one. Share the client report link below with your client whenever you like.
-            </p>
-            <a href={`/receipts/${feed.claims[feed.claims.length - 1].receipt_id}`} target="_blank" rel="noreferrer" className="mt-3 inline-block cursor-pointer rounded-full bg-[#0F172A] px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-[#1E293B]">Open your first receipt</a>
-          </section>
-        )}
+        {view === "home" && (
+          <>
+            {feed.trial_until && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--nt-line)] bg-white px-5 py-3.5 text-[15px]">
+                <span className="text-[var(--nt-ink-2)]">
+                  <span className="text-[var(--nt-ink)]">Free Agency trial until {when(feed.trial_until).split(",")[0]}.</span> Then Free by itself. No card, nothing to cancel.
+                </span>
+                <button type="button" className="cursor-pointer font-medium text-[var(--nt-ink)] underline decoration-[var(--nt-line)] underline-offset-4 hover:decoration-[var(--nt-ink)]" onClick={() => go("plans")}>See plans</button>
+              </div>
+            )}
 
-        {/* Zero touch: connect n8n once, no step in any workflow */}
-        <ConnectN8n onDone={() => void load()} />
-
-        {/* Setup by hand: always available */}
-        <section className={`${card} p-6 sm:p-8`}>
-          <h1 className="text-[26px] font-bold tracking-[-0.01em]">{firstRun ? "Or add the proof step to a workflow by hand" : "Add the step to another workflow by hand"}</h1>
-          <p className="mt-2 text-[16px] text-[#475569]">For Make, Zapier or any tool. It sends counts and ids only, and this way Noticer never connects to your account.</p>
-          <ol className="mt-6 space-y-6">
-            <li>
-              <p className="font-semibold">1. Name the client (as you want it on their report)</p>
-              <input
-                value={clientLabel}
-                onChange={(e) => setClientLabel(e.target.value)}
-                placeholder="Acme Dental"
-                maxLength={80}
-                className="mt-2 w-full max-w-sm rounded-xl border border-[#D9D4C7] bg-white px-4 py-2.5 text-[16px] outline-none focus:border-[#0F172A]"
-              />
-            </li>
-            <li>
-              <p className="font-semibold">2. Get the step for n8n or Make</p>
-              {newKey ? (
-                <div className="mt-2 space-y-3">
-                  <p className="text-[15px] text-[#475569]">Your new API key. Copy it now: it is shown only once.</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="max-w-full break-all rounded-lg bg-[#0F172A] px-3 py-2 font-mono text-[13px] text-[#E2E8F0]">{newKey}</code>
-                    <button type="button" className={quiet} onClick={() => copy(newKey, "key")}>{copied === "key" ? "Copied ✓" : "Copy"}</button>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" className={btn} onClick={() => download(newKey)}>Download the n8n step (key included)</button>
-                    <button type="button" className={btn} onClick={() => download(newKey, "make")}>Download the Make step (key included)</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <button type="button" className={btn} disabled={busy === "key"} onClick={createKey}>{busy === "key" ? "Creating…" : "Create an API key and the step"}</button>
-                  <button type="button" className={quiet} onClick={() => download()}>n8n step without a key</button>
-                  <button type="button" className={quiet} onClick={() => download(undefined, "make")}>Make step without a key</button>
-                </div>
-              )}
-            </li>
-            <li>
-              <p className="font-semibold">3. Import the file and put it after the workflow&rsquo;s last step</p>
-              <p className="mt-1 text-[15px] text-[#475569]">
-                In n8n, paste or import it, then connect it after the last step. In Make, use Import Blueprint in the scenario editor, then copy the Noticer module to the end of the client scenario. Run the workflow once. The result appears below within seconds. Zapier or anything else: send the same request from a webhook or HTTP step.
-              </p>
-              <details className="mt-3">
-                <summary className="cursor-pointer text-[14px] font-medium text-[#334155]">Show the request</summary>
-                <div className="mt-2 flex items-start gap-2">
-                  <pre className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[12.5px] leading-relaxed text-[#E2E8F0]">{curl}</pre>
-                  <button type="button" className={quiet} onClick={() => copy(curl, "curl")}>{copied === "curl" ? "Copied ✓" : "Copy"}</button>
-                </div>
-                <p className="mt-2 text-[14px] text-[#64748B]">
-                  Optional fields: <code>record_id</code>, <code>target_url</code> with <code>target_contains</code> (a page or API where the result can be read from outside), <code>expected_min</code>, <code>expected_max</code>. See <Link href="/docs#claims" className="underline">the docs</Link>.
+            {feed.claims.length > 0 && feed.claims.length <= 3 && feed.claims[feed.claims.length - 1].receipt_id && (
+              <section className={`${card} p-6`}>
+                <p className="nt-display text-[28px]">Your first check is in.</p>
+                <p className="mt-2 text-[15px] text-[var(--nt-ink-2)]">
+                  Every run from now on gets a verdict and a signed receipt like this one. Share the client report link below with your client whenever you like.
                 </p>
-              </details>
-            </li>
-          </ol>
-          {waiting && (
-            <p role="status" className="mt-6 rounded-xl bg-[#EEF4FF] px-4 py-3 text-[15px] text-[#1E3A8A]">
-              Waiting for your first run. Run the workflow once; this page updates by itself within a few seconds.
-            </p>
-          )}
-          <p className="mt-6 text-[14px] text-[#64748B]">
-            Using an AI agent or Claude? Connect it to <code>{origin}/api/mcp</code> with the same key. Other tools and every field are in <Link href="/docs" className="underline">the docs</Link>.
-          </p>
-          {SUPPORT && (
-            <p className="mt-2 text-[14px] text-[#64748B]">
-              Rather we set it up for you? Email <a className="underline" href={`mailto:${SUPPORT}?subject=${encodeURIComponent("Noticer setup help")}`}>{SUPPORT}</a> with the workflow and we will write the step for you.
-            </p>
-          )}
-        </section>
+                <a href={`/receipts/${feed.claims[feed.claims.length - 1].receipt_id}`} target="_blank" rel="noreferrer" className={`${btn} mt-4 inline-block`}>Open your first receipt</a>
+              </section>
+            )}
 
-        {/* Clients */}
-        {feed.clients.length > 0 && (
-          <section>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-[22px] font-bold">Clients</h2>
-              <p className="text-[14px] text-[#64748B]">{feed.clients.length} of {feed.limits.clients} client{feed.limits.clients === 1 ? "" : "s"} · {feed.flows.length} workflow{feed.flows.length === 1 ? "" : "s"}</p>
-            </div>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {feed.clients.map((c) => {
-                const flows = feed.flows.filter((f) => f.client_id === c.id);
-                const link = `${origin}/report/${c.share_token}`;
-                const bad = flows.filter((f) => f.last_verdict === "DISPROVED").length;
-                return (
-                  <article key={c.id} className={`${card} p-5 ${selected === c.id ? "ring-2 ring-[#E5C158]" : ""}`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-[18px] font-bold">{c.name}</h3>
-                        <p className={`text-[14px] ${bad ? "text-[#B91C1C]" : "text-[#64748B]"}`}>{bad ? `${bad} workflow${bad === 1 ? "" : "s"} need attention` : "All workflows look right"}</p>
+            {noRuns && (
+              <section>
+                <p className={kicker}>Welcome</p>
+                <h1 className="nt-display mt-3 max-w-[18em] text-[40px] leading-[1.08] sm:text-[52px]">Your automations say they worked. Noticer checks.</h1>
+                <p className="mt-4 max-w-[36em] text-[17px] leading-relaxed text-[var(--nt-ink-2)]">
+                  Each time a workflow runs, Noticer looks where the work should have landed and gives a plain verdict with a signed receipt. Here is what one looks like.
+                </p>
+
+                <div className="mt-10 grid gap-4 md:grid-cols-2">
+                  {([
+                    { v: "PROVED" as const, word: "Proved", line: "The work is there.", workflow: "Invoice to QuickBooks", client: "Harbor Physio", said: "6 invoices", found: "6 of 6 found", at: "10:50" },
+                    { v: "DISPROVED" as const, word: "Disproved", line: "The run said success. The work is missing.", workflow: "Lead capture to CRM", client: "Brightline Dental", said: "14 leads added", found: "0 of 14 found", at: "11:00" },
+                  ]).map((r) => (
+                    <article key={r.v} className={`${card} p-6`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-medium ${PILL[r.v]}`}>{r.word}</span>
+                        <span className="rounded border border-[var(--nt-line)] px-1.5 py-0.5 font-mono text-[11px] tracking-[0.08em] text-[var(--nt-ink-3)]">SYNTHETIC</span>
                       </div>
-                      <button type="button" className="cursor-pointer text-[14px] text-[#334155] underline underline-offset-4" onClick={() => setSelected(selected === c.id ? null : c.id)}>
-                        {selected === c.id ? "Show all runs" : "Show runs"}
-                      </button>
-                    </div>
-                    <ul className="mt-4 divide-y divide-[#F1EFEA]">
-                      {flows.map((f) => (
-                        <li key={f.id} className="flex items-center justify-between gap-3 py-2.5">
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">{f.name}</p>
-                            <p className="text-[13px] text-[#64748B]">{every(f.expected_every_minutes)}{f.last_claim_at ? ` · last run ${when(f.last_claim_at)}` : ""}</p>
+                      <p className="mt-5 text-[17px] font-medium">{r.line}</p>
+                      <dl className="mt-5 divide-y divide-[var(--nt-line-2)] border-t border-[var(--nt-line-2)] text-[14px]">
+                        {([["Workflow", r.workflow], ["Client", r.client], ["The run said", r.said], ["Noticer found", r.found], ["Time", r.at]] as const).map(([k, val]) => (
+                          <div key={k} className="flex justify-between gap-4 py-2.5">
+                            <dt className="text-[var(--nt-ink-2)]">{k}</dt>
+                            <dd className={k === "Noticer found" && r.v === "DISPROVED" ? "text-[var(--nt-problem)]" : ""}>{val}</dd>
                           </div>
-                          <Pill v={f.last_verdict} />
-                        </li>
-                      ))}
+                        ))}
+                      </dl>
+                    </article>
+                  ))}
+                </div>
+                <p className="mt-3 text-[13px] text-[var(--nt-ink-3)]">Sample data, made up to show the format. Your own receipts appear here once a workflow runs.</p>
+
+                <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <button type="button" className={`${btn} px-6 py-3 text-[16px]`} onClick={() => go("account")}>Connect your tools</button>
+                  <button type="button" className="cursor-pointer text-[15px] text-[var(--nt-ink)] underline decoration-[var(--nt-line)] underline-offset-4 hover:decoration-[var(--nt-ink)]" onClick={() => go("plans")}>See plans and pricing</button>
+                </div>
+                <p className="mt-3 text-[14px] text-[var(--nt-ink-3)]">Connect when you are ready. n8n and HubSpot each take one step.</p>
+                {waiting && (
+                  <p role="status" className="mt-6 rounded-lg border border-[var(--nt-line)] bg-white px-4 py-3 text-[15px] text-[var(--nt-ink-2)]">
+                    Waiting for your first run. Run the workflow once; this page updates by itself within a few seconds.
+                  </p>
+                )}
+              </section>
+            )}
+
+            {/* Clients */}
+            {feed.clients.length > 0 && (
+              <section>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <h2 className="nt-display text-[30px]">Clients</h2>
+                  <p className="text-[14px] text-[var(--nt-ink-2)]">{feed.clients.length} of {feed.limits.clients} client{feed.limits.clients === 1 ? "" : "s"} · {feed.flows.length} workflow{feed.flows.length === 1 ? "" : "s"}</p>
+                </div>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  {feed.clients.map((c) => {
+                    const flows = feed.flows.filter((f) => f.client_id === c.id);
+                    const link = `${origin}/report/${c.share_token}`;
+                    const bad = flows.filter((f) => f.last_verdict === "DISPROVED").length;
+                    return (
+                      <article key={c.id} className={`${card} p-5 ${selected === c.id ? "ring-1 ring-[var(--nt-ink)]" : ""}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h3 className="text-[18px] font-medium">{c.name}</h3>
+                            <p className={`text-[14px] ${bad ? "text-[var(--nt-problem)]" : "text-[var(--nt-ink-2)]"}`}>{bad ? `${bad} workflow${bad === 1 ? "" : "s"} need attention` : "All workflows look right"}</p>
+                          </div>
+                          <button type="button" className="cursor-pointer text-[14px] text-[var(--nt-ink-2)] underline underline-offset-4" onClick={() => setSelected(selected === c.id ? null : c.id)}>
+                            {selected === c.id ? "Show all runs" : "Show runs"}
+                          </button>
+                        </div>
+                        <ul className="mt-4 divide-y divide-[var(--nt-line-2)]">
+                          {flows.map((f) => (
+                            <li key={f.id} className="flex items-center justify-between gap-3 py-2.5">
+                              <div className="min-w-0">
+                                <p className="truncate">{f.name}</p>
+                                <p className="text-[13px] text-[var(--nt-ink-2)]">{every(f.expected_every_minutes)}{f.last_claim_at ? ` · last run ${when(f.last_claim_at)}` : ""}</p>
+                              </div>
+                              <Pill v={f.last_verdict} />
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--nt-line-2)] pt-4">
+                          <a href={link} target="_blank" rel="noreferrer" className={quiet}>Open this month&rsquo;s proof report</a>
+                          <button type="button" className={quiet} onClick={() => copy(link, c.id)}>{copied === c.id ? "Link copied ✓" : "Copy link for the client"}</button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Runs */}
+            {feed.claims.length > 0 && (
+              <section>
+                <h2 className="nt-display text-[30px]">{selected ? `Runs for ${clientById.get(selected)?.name ?? "this client"}` : "Latest runs"}</h2>
+                <div className={`${card} mt-4 overflow-hidden`}>
+                  {claims.slice(0, 100).map((c) => {
+                    const f = flowById.get(c.flow_id);
+                    return (
+                      <div key={c.id} className="border-b border-[var(--nt-line-2)] px-5 py-4 last:border-b-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-medium">
+                            {f?.name ?? "Workflow"} <span className="font-normal text-[var(--nt-ink-2)]">· {f ? clientById.get(f.client_id)?.name : ""}</span>
+                          </p>
+                          <div className="flex items-center gap-3">
+                            <span className="text-[13px] text-[var(--nt-ink-2)]">{when(c.created_at)}</span>
+                            <Pill v={c.verdict} />
+                          </div>
+                        </div>
+                        <p className="mt-1 text-[15px] text-[var(--nt-ink-2)]">
+                          {c.kind === "missed" || c.verdict === "PROVED" ? "" : c.claimed_count !== null ? `Claimed ${c.claimed_count} item${Number(c.claimed_count) === 1 ? "" : "s"}${c.record_id ? `, record ${c.record_id}` : ""}. ` : c.record_id ? `Claimed record ${c.record_id}. ` : ""}
+                          {c.finding}
+                          {c.receipt_id && <> <a href={`/receipts/${c.receipt_id}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">receipt</a></>}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {!noRuns && (
+              <p className="text-[14px] text-[var(--nt-ink-3)]">
+                Add a client or a tool in <button type="button" className="cursor-pointer underline underline-offset-4 hover:text-[var(--nt-ink)]" onClick={() => go("account")}>Account</button>.
+              </p>
+            )}
+          </>
+        )}
+
+        {view === "plans" && (
+          <section id="plan" className="scroll-mt-6">
+            <p className={kicker}>Plans</p>
+            <h1 className="nt-display mt-3 text-[40px] leading-[1.08] sm:text-[48px]">Priced by clients.</h1>
+            <p className="mt-3 text-[16px] text-[var(--nt-ink-2)]">
+              You are on {feed.trial_until ? "the free Agency trial" : `the ${PLAN_NAME[feed.plan]} plan`}: {feed.limits.clients} client{feed.limits.clients === 1 ? "" : "s"}, {feed.limits.checks.toLocaleString("en-US")} checks a month, {feed.limits.history_days} days of history
+              {feed.plan_until && feed.plan !== "free" && !feed.trial_until ? `, paid until ${when(feed.plan_until).split(",")[0]} ${new Date(feed.plan_until).getFullYear()}` : ""}.
+              {feed.trial_until ? ` The trial runs until ${when(feed.trial_until).split(",")[0]}, then your account moves to the Free plan by itself. No card, nothing to cancel.` : ""}
+            </p>
+            <div className="max-w-[420px]"><UsageMeter used={feed.usage?.checks ?? 0} limit={feed.limits.checks} /></div>
+            {feed.plan !== "free" && !feed.trial_until && (
+              <button type="button" className={`${quiet} mt-5`} disabled={busy === "portal"} onClick={openPortal}>
+                {busy === "portal" ? "Opening…" : "Invoices, card, or cancel"}
+              </button>
+            )}
+
+            {(feed.plan === "free" || feed.plan === "solo" || Boolean(feed.trial_until)) && (
+              <div className="mt-10 flex flex-col gap-6 rounded-xl bg-[var(--nt-ink)] p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9">
+                <div>
+                  <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-[#A29F97]">Founding agencies · first 10 only</p>
+                  <p className="nt-display mt-3 text-[32px] leading-[1.1] sm:text-[38px]">A full year of Agency for $199</p>
+                  <p className="mt-3 text-[15px] leading-relaxed text-[#C9C6BE]">15 clients, 50,000 checks a month, reports with your logo. Normally $99 a month.</p>
+                </div>
+                <button type="button" className="shrink-0 cursor-pointer rounded-lg bg-white px-6 py-3 text-[16px] font-medium text-[var(--nt-ink)] transition-opacity hover:opacity-90 disabled:opacity-60" disabled={busy === "founding"} onClick={() => checkout("founding")}>
+                  {busy === "founding" ? "Opening…" : "Take a founding place"}
+                </button>
+              </div>
+            )}
+
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {([
+                ["solo", "Solo", "$29", "$290 a year", "For freelancers", ["3 clients", "10,000 checks a month", "30 days of history"]],
+                ["agency", "Agency", "$99", "$990 a year", "Recommended", ["15 clients", "50,000 checks a month", "Your logo on reports"]],
+                ["scale", "Scale", "$299", "$2,990 a year", "For larger agencies", ["50 clients", "250,000 checks a month", "24 months of reports"]],
+              ] as const).map(([id, name, price, year, tag, lines]) => {
+                const rec = id === "agency";
+                const current = feed.plan === id && !feed.trial_until;
+                return (
+                  <article key={id} className={`flex flex-col rounded-xl bg-white p-6 ${rec ? "border-2 border-[var(--nt-ink)]" : "border border-[var(--nt-line)]"} ${want === id ? "ring-2 ring-[var(--nt-ink-3)] ring-offset-2 ring-offset-[var(--nt-paper)]" : ""}`}>
+                    <p className={`text-[12px] font-medium uppercase tracking-[0.14em] ${rec ? "text-[var(--nt-ink)]" : "text-[var(--nt-ink-3)]"}`}>{tag}</p>
+                    <h2 className="mt-3 text-[20px] font-medium">{name}</h2>
+                    <p className="mt-2"><span className="nt-display text-[44px] leading-none">{price}</span><span className="text-[15px] text-[var(--nt-ink-2)]"> a month</span></p>
+                    <p className="mt-1 text-[14px] text-[var(--nt-ink-3)]">or {year}, 2 months free</p>
+                    <ul className="mt-6 flex-1 space-y-2.5 border-t border-[var(--nt-line-2)] pt-5 text-[15px]">
+                      {lines.map((l) => <li key={l}>{l}</li>)}
                     </ul>
-                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F1EFEA] pt-4">
-                      <a href={link} target="_blank" rel="noreferrer" className={quiet}>Open this month&rsquo;s proof report</a>
-                      <button type="button" className={quiet} onClick={() => copy(link, c.id)}>{copied === c.id ? "Link copied ✓" : "Copy link for the client"}</button>
-                    </div>
+                    {current ? (
+                      <p className="mt-6 text-center text-[15px] text-[var(--nt-proved)]">Your current plan</p>
+                    ) : (
+                      <div className="mt-6 grid gap-2">
+                        <button type="button" className={rec ? btn : quiet + " py-2.5 text-[15px]"} disabled={busy === id} onClick={() => checkout(id)}>{busy === id ? "Opening…" : `Choose ${name} monthly`}</button>
+                        <button type="button" className="cursor-pointer py-1 text-[14px] text-[var(--nt-ink-2)] underline underline-offset-4 hover:text-[var(--nt-ink)] disabled:opacity-60" disabled={busy === `${id}-year`} onClick={() => checkout(id, "year")}>{busy === `${id}-year` ? "Opening…" : "Pay yearly, 2 months free"}</button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
             </div>
+            <p className="mt-5 text-[14px] text-[var(--nt-ink-3)]">The Free plan stays free for one client. Every plan has Slack alerts, signed receipts and a monthly proof report for each client. <Link href="/pricing" className="underline underline-offset-4">Full plan details</Link></p>
           </section>
         )}
 
-        {/* Runs */}
-        {feed.claims.length > 0 && (
-          <section>
-            <h2 className="text-[22px] font-bold">{selected ? `Runs for ${clientById.get(selected)?.name ?? "this client"}` : "Latest runs"}</h2>
-            <div className={`${card} mt-4 overflow-hidden`}>
-              {claims.slice(0, 100).map((c) => {
-                const f = flowById.get(c.flow_id);
-                return (
-                  <div key={c.id} className="border-b border-[#F1EFEA] px-5 py-4 last:border-b-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-medium">
-                        {f?.name ?? "Workflow"} <span className="font-normal text-[#64748B]">· {f ? clientById.get(f.client_id)?.name : ""}</span>
-                      </p>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[13px] text-[#64748B]">{when(c.created_at)}</span>
-                        <Pill v={c.verdict} />
-                      </div>
-                    </div>
-                    <p className="mt-1 text-[15px] text-[#334155]">
-                      {c.kind === "missed" || c.verdict === "PROVED" ? "" : c.claimed_count !== null ? `Claimed ${c.claimed_count} item${Number(c.claimed_count) === 1 ? "" : "s"}${c.record_id ? `, record ${c.record_id}` : ""}. ` : c.record_id ? `Claimed record ${c.record_id}. ` : ""}
-                      {c.finding}
-                      {c.receipt_id && <> <a href={`/receipts/${c.receipt_id}`} target="_blank" rel="noreferrer" className="text-[#64748B] underline underline-offset-4">receipt</a></>}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+        {view === "account" && (
+          <>
+            <section>
+              <p className={kicker}>Account</p>
+              <h1 className="nt-display mt-3 text-[40px] leading-[1.08] sm:text-[48px]">Connect your tools</h1>
+              <p className="mt-3 max-w-[38em] text-[16px] text-[var(--nt-ink-2)]">Connect once. Noticer reads what it needs and changes nothing in your accounts.</p>
+            </section>
 
-        {/* Settings and plan */}
-        <section className="grid gap-4 md:grid-cols-2">
-          <div className={`${card} p-6`}>
-            <h2 className="text-[18px] font-bold">Your name and logo on client reports</h2>
-            <p className="mt-1 text-[14px] text-[#64748B]">{feed.limits.white_label ? "Shown at the top of every client's proof report." : "Shown on reports with the Agency or Scale plan."}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="Your agency" className="min-w-0 flex-1 rounded-xl border border-[#D9D4C7] px-4 py-2.5 text-[16px] outline-none focus:border-[#0F172A]" />
-              <button type="button" className={btn} disabled={busy === "brand"} onClick={saveBrand}>Save</button>
-            </div>
-            <input value={logo} onChange={(e) => setLogo(e.target.value)} maxLength={400} placeholder="Link to your logo image (https://…)" className="mt-2 w-full rounded-xl border border-[#D9D4C7] px-4 py-2.5 text-[15px] outline-none focus:border-[#0F172A]" />
-
-            <h3 className="mt-6 text-[15px] font-semibold">Alerts in Slack or any webhook</h3>
-            <p className="mt-1 text-[14px] text-[#64748B]">
-              {feed.alerts?.slack_set ? `On: problems go to your alert link ending …${feed.alerts.slack_hint}.` : "Paste a Slack incoming-webhook link, or any https webhook address (n8n, Make, Zapier, Discord or your own service). You get a message when a workflow goes wrong, and when it works again."}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <input value={slack} onChange={(e) => setSlack(e.target.value)} placeholder="https://hooks.slack.com/services/… or any https webhook" className="min-w-0 flex-1 rounded-xl border border-[#D9D4C7] px-4 py-2.5 text-[15px] outline-none focus:border-[#0F172A]" />
-              <button type="button" className={btn} disabled={busy === "slack" || !slack.trim()} onClick={() => saveSlack(slack.trim())}>Save and test</button>
-            </div>
-            {feed.alerts?.slack_set && (
-              <button type="button" className="mt-2 cursor-pointer text-[14px] text-[#B91C1C] underline underline-offset-4" onClick={() => saveSlack("")}>Turn off alerts to this link</button>
-            )}
-            <p className="mt-1 text-[13px] text-[#94A3B8]">
-              <a href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noreferrer" className="underline">How to get a Slack webhook link</a> (about 2 minutes).
-            </p>
-
-            <h3 className="mt-6 text-[15px] font-semibold">Alerts by email</h3>
-            <p className="mt-1 text-[14px] text-[#64748B]">
-              {feed.alerts?.alert_email_ready === false
-                ? "Email alerts are not switched on yet. Slack alerts work now."
-                : feed.alerts?.alert_email
-                ? `On: problems also go to ${feed.alerts.alert_email}.`
-                : "Off. Add an address to get an email when a workflow goes wrong, and when it works again. It can be different from your sign-in email."}
-            </p>
-            {feed.alerts?.alert_email_ready !== false && (
-              <>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <input type="email" value={alertTo} onChange={(e) => setAlertTo(e.target.value)} maxLength={254} placeholder="alerts@youragency.com" className="min-w-0 flex-1 rounded-xl border border-[#D9D4C7] px-4 py-2.5 text-[15px] outline-none focus:border-[#0F172A]" />
-                  <button type="button" className={btn} disabled={busy === "alert-email" || !alertTo.trim()} onClick={() => saveAlertEmail(alertTo.trim())}>Save</button>
+            <section className="grid gap-4">
+              <ConnectN8n onDone={() => { void load(); void loadConns(); }} />
+              {n8nConns.length > 0 && (
+                <p className="-mt-1 text-[14px] text-[var(--nt-ink-2)]">Connected n8n: {n8nConns.map((c) => c.label).join(", ")}</p>
+              )}
+              <div className={`${card} flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8`}>
+                <div>
+                  <h2 className="text-[20px] font-medium">HubSpot</h2>
+                  <p className="mt-1 text-[15px] text-[var(--nt-ink-2)]">
+                    {hubspot ? `Connected: ${hubspot.label}. Noticer can check that the contacts a run claims are really there.` : "One click with HubSpot's own sign in. Noticer checks that the contacts a run claims are really there."}
+                  </p>
                 </div>
-                {feed.alerts?.alert_email && (
-                  <button type="button" className="mt-2 cursor-pointer text-[14px] text-[#B91C1C] underline underline-offset-4" onClick={() => saveAlertEmail("")}>Turn off email alerts</button>
+                <button type="button" className={hubspot ? quiet : btn} disabled={hubBusy} onClick={connectHubspot}>{hubBusy ? "Opening HubSpot…" : hubspot ? "Reconnect HubSpot" : "Connect HubSpot"}</button>
+              </div>
+            </section>
+
+            <section className={`${card} p-6 sm:p-8`}>
+              <h2 className="text-[20px] font-medium">Your name and logo on client reports</h2>
+              <p className="mt-1 text-[14px] text-[var(--nt-ink-2)]">{feed.limits.white_label ? "Shown at the top of every client's proof report." : "Shown on reports with the Agency or Scale plan."}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="Your agency" className={`${field} flex-1`} />
+                <button type="button" className={btn} disabled={busy === "brand"} onClick={saveBrand}>Save</button>
+              </div>
+              <input value={logo} onChange={(e) => setLogo(e.target.value)} maxLength={400} placeholder="Link to your logo image (https://…)" className={`${field} mt-2 w-full`} />
+            </section>
+
+            <section className={`${card} p-6 sm:p-8`}>
+              <h2 className="text-[20px] font-medium">Alerts</h2>
+              <h3 className="mt-5 text-[15px] font-medium">Slack or any webhook</h3>
+              <p className="mt-1 text-[14px] text-[var(--nt-ink-2)]">
+                {feed.alerts?.slack_set ? `On: problems go to your alert link ending …${feed.alerts.slack_hint}.` : "Paste a Slack incoming-webhook link, or any https webhook address (n8n, Make, Zapier, Discord or your own service). You get a message when a workflow goes wrong, and when it works again."}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <input value={slack} onChange={(e) => setSlack(e.target.value)} placeholder="https://hooks.slack.com/services/… or any https webhook" className={`${field} flex-1`} />
+                <button type="button" className={btn} disabled={busy === "slack" || !slack.trim()} onClick={() => saveSlack(slack.trim())}>Save and test</button>
+              </div>
+              {feed.alerts?.slack_set && (
+                <button type="button" className="mt-2 cursor-pointer text-[14px] text-[var(--nt-problem)] underline underline-offset-4" onClick={() => saveSlack("")}>Turn off alerts to this link</button>
+              )}
+              <p className="mt-2 text-[13px] text-[var(--nt-ink-3)]">
+                <a href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noreferrer" className="underline">How to get a Slack webhook link</a> (about 2 minutes).
+              </p>
+
+              <h3 className="mt-7 text-[15px] font-medium">Email</h3>
+              <p className="mt-1 text-[14px] text-[var(--nt-ink-2)]">
+                {feed.alerts?.alert_email_ready === false
+                  ? "Email alerts are not switched on yet. Slack alerts work now."
+                  : feed.alerts?.alert_email
+                  ? `On: problems also go to ${feed.alerts.alert_email}.`
+                  : "Off. Add an address to get an email when a workflow goes wrong, and when it works again. It can be different from your sign-in email."}
+              </p>
+              {feed.alerts?.alert_email_ready !== false && (
+                <>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <input type="email" value={alertTo} onChange={(e) => setAlertTo(e.target.value)} maxLength={254} placeholder="alerts@youragency.com" className={`${field} flex-1`} />
+                    <button type="button" className={btn} disabled={busy === "alert-email" || !alertTo.trim()} onClick={() => saveAlertEmail(alertTo.trim())}>Save</button>
+                  </div>
+                  {feed.alerts?.alert_email && (
+                    <button type="button" className="mt-2 cursor-pointer text-[14px] text-[var(--nt-problem)] underline underline-offset-4" onClick={() => saveAlertEmail("")}>Turn off email alerts</button>
+                  )}
+                </>
+              )}
+            </section>
+
+            <details className={`${card} group p-6 sm:p-8`}>
+              <summary className="flex cursor-pointer items-center justify-between gap-3">
+                <span>
+                  <span className="block text-[20px] font-medium">Advanced setup</span>
+                  <span className="mt-1 block text-[14px] text-[var(--nt-ink-2)]">API key, a step by hand for n8n, Make, Zapier or any tool, and AI agents.</span>
+                </span>
+                <span aria-hidden="true" className="text-[22px] text-[var(--nt-ink-3)] transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <div className="mt-6 border-t border-[var(--nt-line-2)] pt-6">
+                <p className="text-[15px] text-[var(--nt-ink-2)]">For Make, Zapier or any tool. It sends counts and ids only, and this way Noticer never connects to your account.</p>
+                <ol className="mt-6 space-y-6">
+                  <li>
+                    <p className="font-medium">1. Name the client (as you want it on their report)</p>
+                    <input value={clientLabel} onChange={(e) => setClientLabel(e.target.value)} placeholder="Acme Dental" maxLength={80} className={`${field} mt-2 w-full max-w-sm`} />
+                  </li>
+                  <li>
+                    <p className="font-medium">2. Get the step for n8n or Make</p>
+                    {newKey ? (
+                      <div className="mt-2 space-y-3">
+                        <p className="text-[15px] text-[var(--nt-ink-2)]">Your new API key. Copy it now: it is shown only once.</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <code className="max-w-full break-all rounded-lg bg-[var(--nt-ink)] px-3 py-2 font-mono text-[13px] text-[#ECEAE4]">{newKey}</code>
+                          <button type="button" className={quiet} onClick={() => copy(newKey, "key")}>{copied === "key" ? "Copied ✓" : "Copy"}</button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button type="button" className={btn} onClick={() => download(newKey)}>Download the n8n step (key included)</button>
+                          <button type="button" className={btn} onClick={() => download(newKey, "make")}>Download the Make step (key included)</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <button type="button" className={btn} disabled={busy === "key"} onClick={createKey}>{busy === "key" ? "Creating…" : "Create an API key and the step"}</button>
+                        <button type="button" className={quiet} onClick={() => download()}>n8n step without a key</button>
+                        <button type="button" className={quiet} onClick={() => download(undefined, "make")}>Make step without a key</button>
+                      </div>
+                    )}
+                  </li>
+                  <li>
+                    <p className="font-medium">3. Import the file and put it after the workflow&rsquo;s last step</p>
+                    <p className="mt-1 text-[15px] text-[var(--nt-ink-2)]">
+                      In n8n, paste or import it, then connect it after the last step. In Make, use Import Blueprint in the scenario editor, then copy the Noticer module to the end of the client scenario. Run the workflow once. The result appears on Overview within seconds. Zapier or anything else: send the same request from a webhook or HTTP step.
+                    </p>
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-[14px] font-medium text-[var(--nt-ink-2)]">Show the request</summary>
+                      <div className="mt-2 flex items-start gap-2">
+                        <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-[var(--nt-ink)] p-4 font-mono text-[12.5px] leading-relaxed text-[#ECEAE4]">{curl}</pre>
+                        <button type="button" className={quiet} onClick={() => copy(curl, "curl")}>{copied === "curl" ? "Copied ✓" : "Copy"}</button>
+                      </div>
+                      <p className="mt-2 text-[14px] text-[var(--nt-ink-2)]">
+                        Optional fields: <code>record_id</code>, <code>target_url</code> with <code>target_contains</code> (a page or API where the result can be read from outside), <code>expected_min</code>, <code>expected_max</code>. See <Link href="/docs#claims" className="underline">the docs</Link>.
+                      </p>
+                    </details>
+                  </li>
+                </ol>
+                {feed.keys.length > 0 && (
+                  <>
+                    <h3 className="mt-8 text-[15px] font-medium">API keys</h3>
+                    <ul className="mt-2 space-y-2 text-[14px]">
+                      {feed.keys.map((k) => (
+                        <li key={k.id} className="flex items-center justify-between gap-3">
+                          <span><code className="font-mono">{k.prefix}…</code> <span className="text-[var(--nt-ink-2)]">{k.last_used_at ? `used ${when(k.last_used_at)}` : "not used yet"}</span></span>
+                          <button type="button" className="cursor-pointer text-[var(--nt-problem)] underline underline-offset-4" onClick={() => disableKey(k.id, k.prefix)}>Turn off</button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
-              </>
-            )}
+                <p className="mt-8 text-[14px] text-[var(--nt-ink-2)]">
+                  Using an AI agent or Claude? Connect it to <code>{origin}/api/mcp</code> with the same key. Other tools and every field are in <Link href="/docs" className="underline">the docs</Link>. Site checks are on the <Link href="/app" className="underline">site checks page</Link>.
+                </p>
+              </div>
+            </details>
 
-            {feed.keys.length > 0 && (
-              <>
-                <h3 className="mt-6 text-[15px] font-semibold">API keys</h3>
-                <ul className="mt-2 space-y-2 text-[14px]">
-                  {feed.keys.map((k) => (
-                    <li key={k.id} className="flex items-center justify-between gap-3">
-                      <span><code className="font-mono">{k.prefix}…</code> <span className="text-[#64748B]">{k.last_used_at ? `used ${when(k.last_used_at)}` : "not used yet"}</span></span>
-                      <button type="button" className="cursor-pointer text-[#B91C1C] underline underline-offset-4" onClick={() => disableKey(k.id, k.prefix)}>Turn off</button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-
-          <div id="plan" className={`${card} scroll-mt-6 p-6`}>
-            <h2 className="text-[18px] font-bold">Plan: {PLAN_NAME[feed.plan]}</h2>
-            <p className="mt-1 text-[14px] text-[#64748B]">
-              {feed.limits.clients} client{feed.limits.clients === 1 ? "" : "s"}, {feed.limits.checks.toLocaleString("en-US")} checks a month, {feed.limits.history_days} days of history
-              {feed.plan_until && feed.plan !== "free" && !feed.trial_until ? `, paid until ${when(feed.plan_until).split(",")[0]} ${new Date(feed.plan_until).getFullYear()}` : ""}.
-            </p>
-            {feed.trial_until && (
-              <p className="mt-2 rounded-xl bg-[#EEF4FF] px-4 py-3 text-[14px] text-[#1E3A8A]">
-                Free Agency trial until {when(feed.trial_until).split(",")[0]}. After that your account moves to the Free plan by itself. No card, nothing to cancel.
+            {SUPPORT && (
+              <p className="text-[14px] text-[var(--nt-ink-2)]">
+                Rather we set it up for you? Email <a className="underline" href={`mailto:${SUPPORT}?subject=${encodeURIComponent("Noticer setup help")}`}>{SUPPORT}</a> with the workflow and we will write the step for you.
               </p>
             )}
-            <UsageMeter used={feed.usage?.checks ?? 0} limit={feed.limits.checks} />
-            {feed.plan !== "free" && !feed.trial_until && (
-              <button type="button" className={`${quiet} mt-4`} disabled={busy === "portal"} onClick={openPortal}>
-                {busy === "portal" ? "Opening…" : "Invoices, card, or cancel"}
-              </button>
-            )}
-            {(feed.plan === "free" || feed.plan === "solo" || Boolean(feed.trial_until)) && (
-              <div className="mt-4 rounded-xl bg-[#FBF5E3] p-4">
-                <p className="font-semibold">Founding agencies: a full year of Agency for $199</p>
-                <p className="mt-1 text-[14px] text-[#6B5414]">15 clients, 50,000 checks a month, reports with your logo. Normally $99 a month. First 10 agencies only.</p>
-                <button type="button" className={`${btn} mt-3`} disabled={busy === "founding"} onClick={() => checkout("founding")}>{busy === "founding" ? "Opening…" : "Take a founding place"}</button>
-              </div>
-            )}
-            <div className="mt-4 grid gap-2">
-              {([
-                ["solo", "Solo", "$29 a month, or $290 a year", "3 clients, about $9.67 a client. 10,000 checks a month, 30 days history"],
-                ["agency", "Agency", "$99 a month, or $990 a year", "15 clients, $6.60 a client. 50,000 checks a month, your logo on reports"],
-                ["scale", "Scale", "$299 a month, or $2,990 a year", "50 clients, about $5.98 a client. 250,000 checks a month, 24 months of reports"],
-              ] as const).map(([id, name, price, what]) => (
-                <div key={id} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${want === id ? "border-[#E5C158] ring-2 ring-[#E5C158]" : "border-[#F1EFEA]"}`}>
-                  <div>
-                    <p className="font-semibold">{name} <span className="font-normal text-[#64748B]">· {price}</span></p>
-                    <p className="text-[13px] text-[#64748B]">{what}</p>
-                  </div>
-                  {feed.plan === id && !feed.trial_until ? (
-                    <span className="text-[14px] text-[#047857]">Current</span>
-                  ) : (
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <button type="button" className={quiet} disabled={busy === id} onClick={() => checkout(id)}>{busy === id ? "Opening…" : "Monthly"}</button>
-                      <button type="button" className="cursor-pointer text-[13px] text-[#0F172A] underline underline-offset-4" disabled={busy === `${id}-year`} onClick={() => checkout(id, "year")}>{busy === `${id}-year` ? "Opening…" : "Yearly, 2 months free"}</button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+          </>
+        )}
       </main>
     </div>
   );
