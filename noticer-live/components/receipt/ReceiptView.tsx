@@ -54,7 +54,7 @@ export function ReceiptView({ s, brand, logo, host, url, fixId }: {
         <p className="rp-lead">{lead}</p>
         <div className="rp-slip"><Slip s={s} tz={tz} linkHost={host} signedHref={s.receiptId ? `/receipts/${s.receiptId}` : undefined} /></div>
         <div className="rp-acts">
-          <button type="button" onClick={() => window.print()}>Save PDF</button>
+          <button type="button" onClick={() => { window.location.href = `/r/${s.id}/pdf?download=1`; }}>Save PDF</button>
           <button type="button" className="pri" onClick={share}>Share</button>
         </div>
         <p className="rp-more">

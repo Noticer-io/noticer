@@ -58,7 +58,7 @@ export function PricingSection({ heading = "h2" }: { heading?: "h1" | "h2" }) {
         <div className="pq">
           <p><b>What is a check?</b> Each time one of your workflows finishes, it tells Noticer what it did. Noticer checks that and gives a verdict. That is one check.</p>
           <p><b>How much would I use?</b> An agency with 5 clients, about 5 workflows each, running about 15 times a day, makes roughly 11,000 checks a month. Agency covers it with room to spare.</p>
-          <p><b>What if I go over?</b> Nothing stops mid-month. You get a notice at 80% and 100%, and move up the next month.</p>
+          <p><b>What if I go over?</b> Nothing stops mid-month. You get a Slack notice at 80% and 100%, and move up the next month.</p>
         </div>
       </div>
     </section>

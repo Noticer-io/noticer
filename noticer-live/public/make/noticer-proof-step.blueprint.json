@@ -1,0 +1,111 @@
+{
+  "name": "Noticer: prove this run worked",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "ca": "",
+        "qs": [],
+        "url": "https://noticer-live.vercel.app/api/v1/claims",
+        "data": "{\n  \"client\": \"Client name\",\n  \"workflow\": \"Scenario name\",\n  \"count\": 1,\n  \"expected_every_minutes\": 60\n}",
+        "gzip": true,
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer nk_PASTE_YOUR_KEY_HERE"
+          }
+        ],
+        "timeout": "60",
+        "useMtls": false,
+        "authPass": "",
+        "authUser": "",
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "serializeUrl": false,
+        "shareCookies": false,
+        "parseResponse": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "followAllRedirects": false,
+        "rejectUnauthorized": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Noticer: prove this run"
+        },
+        "restore": {
+          "expect": {
+            "qs": {
+              "mode": "chose"
+            },
+            "method": {
+              "mode": "chose",
+              "label": "POST"
+            },
+            "headers": {
+              "mode": "chose",
+              "items": [
+                null
+              ]
+            },
+            "bodyType": {
+              "label": "Raw"
+            },
+            "contentType": {
+              "label": "JSON (application/json)"
+            }
+          }
+        }
+      },
+      "onerror": [
+        {
+          "id": 2,
+          "module": "builtin:Ignore",
+          "version": 1,
+          "metadata": {
+            "designer": {
+              "x": 300,
+              "y": 150
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": [],
+      "notes": [
+        {
+          "id": 1,
+          "text": "Noticer proof step. Put this module at the end of a client scenario. It sends counts and ids only: the client label, the scenario name and how many items the run produced. If the scenario handles several items in one run, put an Array aggregator before this module and map count to length(array). Optional fields: record_id, target_url with target_contains, expected_min, expected_max. If Noticer is unreachable, the Ignore handler lets the scenario finish.",
+          "filter": false
+        }
+      ]
+    },
+    "notes": []
+  }
+}

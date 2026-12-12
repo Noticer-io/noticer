@@ -714,7 +714,7 @@ export function Ledger({ mode = "public" }: { mode?: "public" | "mine" }) {
                   </div>
                   <p className="gfoot" style={{ marginTop: 0 }}>
                     {mine
-                      ? "Noticer only receives counts and record ids from your workflows, and never connects to your n8n, Make or Zapier account."
+                      ? "Workflow steps send Noticer counts and record ids only, and Noticer never connects to your n8n, Make or Zapier account. The optional HubSpot check also receives each form's email, deleted once the check runs."
                       : "Every row is a real check with a real signed receipt. Noticer checks 25 public services every 15 minutes."}
                   </p>
                 </div>
@@ -764,7 +764,7 @@ export function Ledger({ mode = "public" }: { mode?: "public" | "mine" }) {
                       </div>
                       <div className="acts">
                         {fmt === "img" && <a href={`/r/${cur.slip.id}/image?download=1`} download={`noticer-receipt-${cur.slip.id}.png`}>Save image</a>}
-                        {fmt === "pdf" && <a href={`/r/${cur.slip.id}?print=1`} target="_blank" rel="noreferrer">Save PDF</a>}
+                        {fmt === "pdf" && <a href={`/r/${cur.slip.id}/pdf?download=1`} download={`noticer-receipt-${cur.slip.id}.pdf`}>Save PDF</a>}
                         {fmt === "link" && <button type="button" onClick={copyLink}>Copy link</button>}
                         <button type="button" className="pri" onClick={shareNow}><ShareIcon />Share</button>
                       </div>
