@@ -1,4 +1,4 @@
-// DRAFT for John's review before release. Lists only what the code collects today.
+// Approved by John on Dec 12 2026. Lists only what the code collects today.
 import type { Metadata } from "next";
 import { CONTACT, LegalPage } from "@/components/front/LegalPage";
 

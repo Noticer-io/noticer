@@ -1,4 +1,4 @@
-// DRAFT for John's review before release. Plain terms that match how Noticer works today.
+// Approved by John on Dec 12 2026. Plain terms that match how Noticer works today.
 import type { Metadata } from "next";
 import { CONTACT, LegalPage } from "@/components/front/LegalPage";
 
