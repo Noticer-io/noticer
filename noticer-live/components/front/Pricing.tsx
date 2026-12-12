@@ -5,7 +5,7 @@ import { QueryNotice } from "./FrontEffects";
 export const SIGNUP = "/login?mode=signup&next=/app/agency";
 
 const TIERS = [
-  { id: "free", cta: "Start free", hl: "" },
+  { id: "free", cta: "Start free pilot", hl: "" },
   { id: "solo", cta: "Choose Solo", hl: "" },
   { id: "agency", cta: "Choose Agency", hl: "Most agencies" },
   { id: "scale", cta: "Choose Scale", hl: "" },
@@ -16,19 +16,17 @@ export function PricingSection({ heading = "h2" }: { heading?: "h1" | "h2" }) {
   return (
     <section className="soft" id="price">
       <div className="wrap rv">
-        <p className="kick">Pricing</p>
-        <H className="h2" style={{ marginTop: 10 }}>Priced by clients. Start free.</H>
+        <H className="h2">Priced by clients. Start free.</H>
       </div>
       <QueryNotice />
       <div className="found rv">
         <div>
-          <b>Founding offer: the Agency plan for ${FOUNDING.price} for your whole first year.</b>
+          <b>Founding offer: a full year of Agency for ${FOUNDING.price}.</b>
           <p>
-            That is the $99-a-month plan, 15 clients and reports with your logo, for ${FOUNDING.price} instead of $1,188. For the first {FOUNDING.limit} agencies only.
-            Start on the free plan. When your first real check passes, the offer is yours to take or leave.
+            Normally $1,188. First {FOUNDING.limit} agencies only. Start free, and the offer opens when your first real check passes.
           </p>
         </div>
-        <a className="btn" href={SIGNUP}>Start free</a>
+        <a className="btn" href={SIGNUP}>Start free pilot</a>
       </div>
       <div className="tiers rv">
         {TIERS.map((t) => {

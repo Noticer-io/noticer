@@ -10,9 +10,10 @@ export function FrontEffects() {
     const scene = document.getElementById("scene");
     const fit = () => {
       if (!shot || !scene) return;
-      const narrow = window.innerWidth < 700, W = narrow ? 820 : 1140, off = narrow ? 320 : 0, s = shot.clientWidth / W;
-      scene.style.transform = `translateX(${-off * s}px) scale(${s})`;
-      shot.style.height = `${712 * s}px`;
+      // On a phone only the phone mockup shows (the monitor is hidden in CSS), centred and lifted.
+      const narrow = window.innerWidth < 700, W = narrow ? 440 : 1140, off = narrow ? 775 : 0, up = narrow ? 96 : 0, s = shot.clientWidth / W;
+      scene.style.transform = `translate(${-off * s}px, ${-up * s}px) scale(${s})`;
+      shot.style.height = `${(narrow ? 612 : 712) * s}px`;
     };
     fit();
     window.addEventListener("resize", fit);

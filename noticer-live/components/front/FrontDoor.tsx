@@ -37,16 +37,16 @@ export function Nav() {
     <nav className="nav" aria-label="Main">
       <div className="in">
         <a className="brand" href="/">
-          <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#0071E3" /><path d="M7.5 13.4l3.6 3.6 7.4-7.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#136F45" /><path d="M7.5 13.4l3.6 3.6 7.4-7.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Noticer
         </a>
-        <a className="l" href="/#catch">How it catches</a>
-        <a className="l" href="/#receipts">Receipts</a>
+        <a className="l" href="/#proof">Receipts</a>
         <a className="l" href="/#report">Reports</a>
+        <a className="l" href="/#how">How it works</a>
         <a className="l" href="/#price">Pricing</a>
         <a className="l" href="/live">Live audit</a>
         <a className="si" href="/login?next=/">Sign in</a>
-        <a className="pill" href={SIGNUP}>Start free</a>
+        <a className="pill" href={SIGNUP}>Start free pilot</a>
       </div>
     </nav>
   );
@@ -76,10 +76,11 @@ export function FrontDoor() {
       <main id="top">
         <section className="hero">
           <div className="wrap">
-            <p className="name">Noticer for automation agencies</p>
-            <h1 className="h">Prove your automations worked. <span>Before your client asks.</span></h1>
-            <p className="sub">Your n8n, Make or Zapier run says success. Noticer checks the work really landed.</p>
-            <div className="ctas"><a className="btn" href={SIGNUP}>Start free pilot</a><a className="more" href="#how">See how it works</a></div>
+            <p className="name">For automation agencies</p>
+            <h1 className="h">Prove every automation landed.</h1>
+            <p className="sub">n8n, Make and Zapier say success even when nothing arrived. Noticer checks the CRM, sheet or app, tells your team in minutes, and hands you a signed receipt for the client.</p>
+            <div className="ctas"><a className="btn" href={SIGNUP}>Start free pilot</a><a className="more" href="#proof">See a receipt</a></div>
+            <p className="assure">Free for one client. No card. Live in an afternoon.</p>
           </div>
           <div className="shot" id="shot" role="img" aria-label="Noticer on a desktop monitor and a phone, both showing the same sample ledger, with a run that reported 14 leads but delivered 0">
             <div className="scene" id="scene">
@@ -145,26 +146,18 @@ export function FrontDoor() {
               </div>
             </div>
           </div>
-          <p className="shotcap">The ledger on your desk. The receipt in your pocket. Sample data. <a href="/live">See the live public audit</a></p>
+          <p className="shotcap">Sample data. <a href="/live">See the live public audit</a></p>
         </section>
 
-        <section className="dark" id="catch">
+        <section id="proof" className="rsec">
           <div className="wrap rv">
-            <p className="kick">It catches the silent failure.</p>
-            <h2 className="h2" style={{ marginTop: 10 }}>Green isn&apos;t the same as done.</h2>
+            <h2 className="h2">Green is not the same as done.</h2>
             <div className="versus">
               <div className="vs ok"><p className="lab">The workflow said</p><p className="big">14</p><p className="cap">leads added</p><span className="chip">✓ Success</span></div>
               <div className="vs no"><p className="lab">The CRM had</p><p className="big">0</p><p className="cap">new leads</p><span className="chip">✕ Disproved</span></div>
             </div>
-            <p className="after">Noticer saw it at <b>11:00</b>. Your team heard in Slack at <b>11:01</b>. It was fixed by <b>11:22</b>. The client never knew.</p>
-          </div>
-        </section>
-
-        <section id="receipts" className="rsec">
-          <div className="wrap rv">
-            <p className="kick">Every catch comes with a receipt.</p>
-            <h2 className="h2" style={{ marginTop: 10 }}>The receipt is the proof.</h2>
-            <p className="sub">Made by itself the moment Noticer catches a failure, and sent with the alert. Said versus found, every timestamp, the fix, and a signature no one can quietly edit.</p>
+            <p className="after">Noticer saw it at <b>11:00</b>. Your team heard in Slack at <b>11:01</b>. Fixed by <b>11:22</b>. The client never knew.</p>
+            <p className="sub">Every catch comes with a signed receipt: what the run said, what was really there, every timestamp and the fix. Send it as a PDF, an image or a link.</p>
           </div>
           <div className="trio rv">
             <figure className="t-pdf">
@@ -191,8 +184,8 @@ export function FrontDoor() {
 
         <section className="soft" id="report">
           <div className="wrap rv">
-            <p className="kick">The monthly proof report.</p>
-            <h2 className="h2" style={{ marginTop: 10 }}>Your client sees the work.<br />With your name on it.</h2>
+            <h2 className="h2">A monthly proof report, with your name on it.</h2>
+            <p className="sub">Your client sees every run you checked and every problem you fixed. It shows what the retainer buys, every month.</p>
             <div className="doc">
               <div className="top"><span className="lg"><i>N</i>Northpeak Automation</span><span className="when">Prepared for Brightline Dental<br />November 2026</span></div>
               <h3>Every automation we run for you, checked and signed.</h3>
@@ -201,7 +194,7 @@ export function FrontDoor() {
                 <div><b>99.7%</b><span>proved</span></div>
                 <div><b>3</b><span>problems caught and fixed</span></div>
               </div>
-              <p className="caught"><b>Caught on 11 Dec:</b> lead capture reported 14 leads while the CRM had 0. Fixed in 21 minutes.</p>
+              <p className="caught"><b>Caught on 11 Dec:</b> lead capture reported 14 leads while the CRM had 0. Fixed in 22 minutes.</p>
               <p className="seal">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l5.5 2v4.3c0 3.6-2.4 6.3-5.5 7.7C4.9 13.6 2.5 10.9 2.5 7.3V3z" fill="#34C759" /><path d="M5.3 8.1l1.9 1.9 3.6-3.8" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 Independently checked and signed by Noticer. Sample report.
@@ -212,13 +205,12 @@ export function FrontDoor() {
 
         <section id="how">
           <div className="wrap rv">
-            <p className="kick">Set up in an afternoon.</p>
-            <h2 className="h2" style={{ marginTop: 10 }}>Three steps. No logins shared.</h2>
+            <h2 className="h2">Live in an afternoon. No logins shared.</h2>
           </div>
           <div className="steps rv">
-            <div className="step"><span className="n">Step 1</span><b>Add one step to your workflow.</b><p>The Noticer step goes at the end of an n8n, Make or Zapier workflow and says what the run did.</p></div>
-            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result in the CRM, sheet or app the work was meant to reach.</p></div>
-            <div className="step"><span className="n">Step 3</span><b>You hear first.</b><p>A Slack alert within minutes of a quiet failure, and a proof report for every client each month.</p></div>
+            <div className="step"><span className="n">1</span><b>Add one step to your workflow.</b><p>The Noticer step goes at the end of an n8n, Make or Zapier workflow and says what the run did.</p></div>
+            <div className="step"><span className="n">2</span><b>Noticer checks where it landed.</b><p>It looks for the result in the CRM, sheet or app the work was meant to reach.</p></div>
+            <div className="step"><span className="n">3</span><b>You hear first.</b><p>A Slack alert within minutes of a quiet failure, and a proof report for every client each month.</p></div>
           </div>
         </section>
 
