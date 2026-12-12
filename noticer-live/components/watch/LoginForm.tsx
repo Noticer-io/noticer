@@ -19,8 +19,10 @@ export function LoginForm() {
     if (plan && /^(starter|pro|agency)$/.test(plan)) setNext(`/pricing?plan=${plan}`);
     const nx = p.get("next");
     const target = nx && /^\/(app(\/agency)?)?$/.test(nx) ? nx : null;
-    if (target) setNext(target);
-    else if (p.get("mode") === "signup") setNext("/app/agency");
+    const want = p.get("want");
+    const wanted = want && /^(solo|agency|scale)$/.test(want) ? want : null;
+    if (target) setNext(target === "/app/agency" && wanted ? `/app/agency?want=${wanted}` : target);
+    else if (p.get("mode") === "signup") setNext(wanted ? `/app/agency?want=${wanted}` : "/app/agency");
     setHasTrial(Boolean(readTrial()));
     supabase().auth.getSession().then(({ data }) => {
       if (data.session) window.location.replace(target ?? "/");
@@ -61,8 +63,8 @@ export function LoginForm() {
           <h1 className="text-[34px] font-bold tracking-[-0.03em]">{mode === "signup" ? "Start free" : "Sign in"}</h1>
           <p className="mt-2 text-[17px] text-[#6E6E73]">
             {mode === "signup"
-              ? next === "/app/agency"
-                ? "Free for one client and 1,000 checks a month. No card. We help you add the step."
+              ? next.startsWith("/app/agency")
+                ? "The Agency plan free for 14 days, then Free for one client. No card. Your first signed receipt comes the first time your workflow runs."
                 : hasTrial
                 ? "Your trial dashboard moves into your account and keeps running every hour."
                 : "Free for one client and 1,000 checks a month. No card."

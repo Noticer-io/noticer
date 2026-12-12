@@ -54,6 +54,25 @@ export default function Docs() {
           The answer is <code>{"{ receipt }"}</code> with the verdict, claimed and observed states, cause, latency, cost, SHA-256 receipt hash and HMAC-SHA256 signature.
         </p>
 
+        <h2 id="setup" className="mt-10 scroll-mt-6 text-[20px] font-bold">Set up in your tool</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] text-[#475569]">
+          <li><b>n8n:</b> download the step from your dashboard with your key inside, import it, and connect it after the last step. Or send your workflow JSON to <code>POST /api/v1/n8n/add-step</code> and import the copy that comes back with the step already attached.</li>
+          <li><b>Make:</b> download the blueprint from your dashboard, use Import Blueprint, then copy the Noticer module to the end of the client scenario.</li>
+          <li><b>Zapier or anything else:</b> add a webhook or HTTP step that sends the request above.</li>
+          <li><b>AI agents (MCP):</b> connect to <code>https://noticer.io/api/mcp</code> with the header <code>Authorization: Bearer nk_...</code>. Tools: <code>record_run</code>, <code>add_step_to_n8n_workflow</code>, <code>get_setup</code>. The full API is also described in <a className="underline" href="/openapi.json">openapi.json</a>.</li>
+        </ul>
+
+        <h2 id="alerts" className="mt-10 scroll-mt-6 text-[20px] font-bold">Alerts</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#475569]">
+          Paste a Slack incoming-webhook link, or any https webhook address, in your dashboard. Slack gets a message. Any other address gets this JSON,
+          once when a workflow goes wrong and once when it works again:
+        </p>
+        <pre className={`mt-3 ${code}`}>{`{ "event": "noticer.alert", "type": "problem",
+  "client": "Acme Dental", "workflow": "New leads to CRM",
+  "finding": "…", "receipt_url": "https://noticer.io/receipts/…",
+  "dashboard_url": "https://noticer.io/app/agency",
+  "text": "…", "sent_at": "2026-12-12T11:00:00Z" }`}</pre>
+
         <h2 className="mt-10 text-[20px] font-bold">GET /api/board/verify</h2>
         <p className="mt-2 text-[15px] text-[#475569]">Checks that a receipt hash and its signature belong together.</p>
         <pre className={`mt-3 ${code}`}>{`GET /api/board/verify?hash=<receipt_hash>&signature=<signature>

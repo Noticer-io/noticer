@@ -26,6 +26,8 @@ interface Feed {
 }
 
 const PLAN_NAME = { free: "Free", solo: "Solo", agency: "Agency", scale: "Scale" } as const;
+/** Where a buyer can write for setup help. Hidden when not set. */
+const SUPPORT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 const WORD: Record<Verdict, string> = { PROVED: "Verified", DISPROVED: "Problem", INCONCLUSIVE: "Not certified" };
 const PILL: Record<Verdict, string> = {
   PROVED: "bg-[#E7F6EF] text-[#047857]",
@@ -80,6 +82,7 @@ export function AgencyDashboard() {
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState("");
   const [origin, setOrigin] = useState("https://noticer.io");
+  const [want, setWant] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const r = await api<Feed>("/api/agency/feed");
@@ -107,12 +110,29 @@ export function AgencyDashboard() {
       setEmail(data.session.user.email ?? "");
       const p = new URLSearchParams(window.location.search);
       if (p.get("upgraded")) setNotice("Thank you. Your plan is being switched on; it can take a few seconds to show here.");
+      const w = p.get("want");
+      if (w && /^(solo|agency|scale)$/.test(w)) setWant(w);
       if (p.size) window.history.replaceState(null, "", "/app/agency");
       await load();
     })();
     const t = setInterval(() => document.visibilityState === "visible" && void load(), 30_000);
     return () => clearInterval(t);
   }, [load]);
+
+  // Until the first run arrives, look every 5 seconds so the first receipt shows right away.
+  const waiting = Boolean(feed && feed.claims.length === 0 && (newKey || feed.keys.length > 0));
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => document.visibilityState === "visible" && void load(), 5_000);
+    return () => clearInterval(t);
+  }, [waiting, load]);
+
+  // A plan picked on the pricing page: bring the plan box into view once the dashboard is loaded.
+  const loaded = Boolean(feed);
+  useEffect(() => {
+    if (!want || !loaded) return;
+    document.getElementById("plan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [want, loaded]);
 
   const copy = async (text: string, what: string) => {
     try {
@@ -167,6 +187,13 @@ export function AgencyDashboard() {
     );
     if (r.ok) setAlertTo("");
     await load();
+  };
+  const openPortal = async () => {
+    setBusy("portal");
+    const r = await api<{ url?: string }>("/api/billing/portal", { body: {} });
+    setBusy("");
+    if (r.ok && r.data.url) window.location.assign(r.data.url);
+    else setNotice(r.data.error ?? "The billing page could not be opened. Try again in a minute.");
   };
   const checkout = async (plan: string, interval: "month" | "year" = "month") => {
     setBusy(interval === "year" ? `${plan}-year` : plan);
@@ -244,6 +271,16 @@ export function AgencyDashboard() {
           </p>
         )}
 
+        {feed.claims.length > 0 && feed.claims.length <= 3 && feed.claims[feed.claims.length - 1].receipt_id && (
+          <section className={`${card} border-[#BFE5D2] bg-[#F2FBF6] p-5`}>
+            <p className="text-[17px] font-semibold text-[#065F46]">Your first check is in.</p>
+            <p className="mt-1 text-[15px] text-[#334155]">
+              Every run from now on gets a verdict and a signed receipt like this one. Share the client report link below with your client whenever you like.
+            </p>
+            <a href={`/receipts/${feed.claims[feed.claims.length - 1].receipt_id}`} target="_blank" rel="noreferrer" className="mt-3 inline-block cursor-pointer rounded-full bg-[#0F172A] px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-[#1E293B]">Open your first receipt</a>
+          </section>
+        )}
+
         {/* Setup: always available, front and centre until the first run arrives */}
         <section className={`${card} p-6 sm:p-8`}>
           <h1 className="text-[26px] font-bold tracking-[-0.01em]">{firstRun ? "Add the proof step to one client workflow" : "Add the step to another workflow"}</h1>
@@ -298,7 +335,19 @@ export function AgencyDashboard() {
               </details>
             </li>
           </ol>
-          <p className="mt-6 text-[14px] text-[#64748B]">Rather we set it up for you? Reply to any of our emails and we will write the step for your workflow.</p>
+          {waiting && (
+            <p role="status" className="mt-6 rounded-xl bg-[#EEF4FF] px-4 py-3 text-[15px] text-[#1E3A8A]">
+              Waiting for your first run. Run the workflow once; this page updates by itself within a few seconds.
+            </p>
+          )}
+          <p className="mt-6 text-[14px] text-[#64748B]">
+            Using an AI agent or Claude? Connect it to <code>{origin}/api/mcp</code> with the same key. Other tools and every field are in <Link href="/docs" className="underline">the docs</Link>.
+          </p>
+          {SUPPORT && (
+            <p className="mt-2 text-[14px] text-[#64748B]">
+              Rather we set it up for you? Email <a className="underline" href={`mailto:${SUPPORT}?subject=${encodeURIComponent("Noticer setup help")}`}>{SUPPORT}</a> with the workflow and we will write the step for you.
+            </p>
+          )}
         </section>
 
         {/* Clients */}
@@ -449,6 +498,11 @@ export function AgencyDashboard() {
               </p>
             )}
             <UsageMeter used={feed.usage?.checks ?? 0} limit={feed.limits.checks} />
+            {feed.plan !== "free" && !feed.trial_until && (
+              <button type="button" className={`${quiet} mt-4`} disabled={busy === "portal"} onClick={openPortal}>
+                {busy === "portal" ? "Opening…" : "Invoices, card, or cancel"}
+              </button>
+            )}
             {(feed.plan === "free" || feed.plan === "solo" || Boolean(feed.trial_until)) && (
               <div className="mt-4 rounded-xl bg-[#FBF5E3] p-4">
                 <p className="font-semibold">Founding agencies: a full year of Agency for $199</p>
@@ -462,7 +516,7 @@ export function AgencyDashboard() {
                 ["agency", "Agency", "$99 a month, or $990 a year", "15 clients, $6.60 a client. 50,000 checks a month, your logo on reports"],
                 ["scale", "Scale", "$299 a month, or $2,990 a year", "50 clients, about $5.98 a client. 250,000 checks a month, 24 months of reports"],
               ] as const).map(([id, name, price, what]) => (
-                <div key={id} className="flex items-center justify-between gap-3 rounded-xl border border-[#F1EFEA] px-4 py-3">
+                <div key={id} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${want === id ? "border-[#E5C158] ring-2 ring-[#E5C158]" : "border-[#F1EFEA]"}`}>
                   <div>
                     <p className="font-semibold">{name} <span className="font-normal text-[#64748B]">· {price}</span></p>
                     <p className="text-[13px] text-[#64748B]">{what}</p>

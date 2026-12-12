@@ -20,7 +20,7 @@ export function Nav() {
         <a className="l" href="/#report">Reports</a>
         <a className="l" href="/#price">Pricing</a>
         <a className="l" href="/live">Live audit</a>
-        <a className="si" href="/login?next=/">Sign in</a>
+        <a className="si" href="/login?next=/app/agency">Sign in</a>
         <a className="pill" href={SIGNUP}>Start free</a>
       </div>
     </nav>
@@ -36,7 +36,7 @@ export function Footer() {
           <a href="/live">Live public audit</a>
           <a href="/pricing">Pricing</a>
           <a href="/docs">API docs</a>
-          <a href="/login?next=/">Sign in</a>
+          <a href="/login?next=/app/agency">Sign in</a>
         </nav>
         <span>Slack alerts and monthly reports included. Workflow steps send counts and record ids only. The optional HubSpot check also receives each form&rsquo;s email: Noticer keeps it encrypted until the check runs, then deletes it and keeps only a one way fingerprint.</span>
       </div>

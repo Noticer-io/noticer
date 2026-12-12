@@ -542,7 +542,7 @@ export function Ledger({ mode = "public" }: { mode?: "public" | "mine" }) {
               <div className="links">
                 <a href="/">What Noticer does</a>
                 <a href="/login?mode=signup&next=/app/agency">Start free</a>
-                <a href="/login?next=/">Sign in</a>
+                <a href="/login?next=/app/agency">Sign in</a>
               </div>
             </>
           )}
@@ -706,7 +706,7 @@ export function Ledger({ mode = "public" }: { mode?: "public" | "mine" }) {
                       <div className="me"><span className="av">N</span><div><b>Noticer</b><span>Live public audit</span></div></div>
                       <div className="ghead">Account</div>
                       <div className="grp">
-                        <a href="/login?next=/">Sign in<Chev /></a>
+                        <a href="/login?next=/app/agency">Sign in<Chev /></a>
                         <a href="/docs">API docs<Chev /></a>
                       </div>
                     </>

@@ -27,7 +27,7 @@ export function PricingSection({ heading = "h2" }: { heading?: "h1" | "h2" }) {
           <b>Founding offer: the Agency plan for ${FOUNDING.price} for your whole first year.</b>
           <p>
             That is the $99-a-month plan, 15 clients and reports with your logo, for ${FOUNDING.price} instead of $1,188. For the first {FOUNDING.limit} agencies only.
-            Start on the free plan. When your first real check passes, the offer is yours to take or leave.
+            Start free, connect one workflow, and see your first signed receipt. Then the offer is yours to take or leave.
           </p>
         </div>
         <a className="btn" href={SIGNUP}>Start free</a>
@@ -53,7 +53,7 @@ export function PricingSection({ heading = "h2" }: { heading?: "h1" | "h2" }) {
                 <li><span>Proof reports</span><b>{p.reports}</b></li>
                 <li><span>History</span><b>{p.history}</b></li>
               </ul>
-              <a className="tb" href={SIGNUP}>{t.cta}</a>
+              <a className="tb" href={t.id === "free" ? SIGNUP : `${SIGNUP}&want=${t.id}`}>{t.cta}</a>
             </div>
           );
         })}
