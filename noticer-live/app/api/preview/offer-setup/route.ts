@@ -9,7 +9,7 @@ import { SITE_URL, env } from "@/lib/watch/config";
 
 export const maxDuration = 60;
 
-export async function POST() {
+export async function GET() {
   await connection();
   if (env("VERCEL_ENV") !== "preview") return json({ error: "Not found." }, 404);
   const products = await ensureOffer();
