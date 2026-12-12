@@ -116,35 +116,39 @@
 }
 
 /* D: the dashboard is the hero */
-.fd .hx-d{padding:40px 20px 56px;background:linear-gradient(#fff 0,#fff 60%,#F5F5F7 60%)}
+.fd .hx-d{padding:30px 20px 56px;background:linear-gradient(#fff 0,#fff 62%,#F5F5F7 62%)}
 .fd .hx-d-top{max-width:1120px;margin:0 auto}
-.fd .hx-d-h{font-size:clamp(38px,5.2vw,60px);font-weight:700;line-height:1.04;letter-spacing:-.04em}
-.fd .hx-d-sub{font-size:clamp(19px,1.8vw,21px);line-height:1.45;color:var(--hx-body);font-weight:450;margin-top:14px;max-width:40em;letter-spacing:-.012em}
-.fd .hx-d-ctas .hx-ctas{margin-top:22px}
+.fd .hx-d-h{font-size:clamp(38px,5vw,58px);font-weight:700;line-height:1.04;letter-spacing:-.04em}
+.fd .hx-d-sub{font-size:clamp(19px,1.8vw,21px);line-height:1.45;color:var(--hx-body);font-weight:450;margin-top:12px;max-width:44em;letter-spacing:-.012em}
+.fd .hx-d-ctas .hx-ctas{margin-top:18px}
 .fd .hx-d-ctas-m{display:none}
-.fd .hx-d-win{max-width:1120px;height:600px;margin:30px auto 0;border-radius:14px;overflow:hidden;border:1px solid #C9C9CF;box-shadow:0 40px 80px -40px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.06)}
-.fd .hx-d-win .win{border-radius:0;font-size:15px}
-.fd .hx-d-win .wbar{height:38px}
-.fd .hx-d-win .wbar i{width:12px;height:12px}
-.fd .hx-d-win .wbar span{font-size:14px}
-.fd .hx-d-win .wbody{grid-template-columns:400px 1fr}
-.fd .hx-d-win .wh b{font-size:30px}
-.fd .hx-d-win .wsub,.fd .hx-d-win .wg{font-size:14.5px}
-.fd .hx-d-win .wlist .r{padding:11px 18px;grid-template-columns:28px minmax(0,1fr) auto}
-.fd .hx-d-win .wlist .r .m svg{width:28px;height:28px;display:block}
-.fd .hx-d-win .wlist .r b{font-size:16.5px}
-.fd .hx-d-win .r small,.fd .hx-d-win .r em{font-size:14.5px}
-.fd .hx-d-win .whint{font-size:14px;padding:10px 18px 12px}
-.fd .hx-d-win .wrc{padding:8px 56px 8px 44px}
-.fd .hx-d-win .wrh svg{width:62px;height:62px}
-.fd .hx-d-win .wrh h3{font-size:34px}
-.fd .hx-d-win .wrh p{font-size:15px}
-.fd .hx-d-win .wkv div{font-size:16.5px;padding:10px 0}
-.fd .hx-d-win .wkv .wn ul{font-size:15.5px;gap:5px}
-.fd .hx-d-win .wkv .wn li i{width:8px;height:8px;margin-top:7px}
-.fd .hx-d-win .wraw{font-size:15.5px}
-.fd .hx-d-win .wjson{font-size:14px;max-height:360px}
-@media (max-width:1060px){.fd .hx-d-win .wbody{grid-template-columns:340px 1fr}.fd .hx-d-win .wrc{padding:8px 28px}}
+.fd .hx-d-win{max-width:1120px;height:548px;margin:26px auto 0;border-radius:14px;overflow:hidden;border:1px solid #C9C9CF;box-shadow:0 40px 80px -40px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.06)}
+.fd .hx-d-win .win.demo{border-radius:0;font-size:15px}
+.fd .hx-d-win .win.demo .wbar{height:34px}
+.fd .hx-d-win .win.demo .wbar i{width:12px;height:12px}
+.fd .hx-d-win .win.demo .wbar span{font-size:14px}
+.fd .hx-d-win .win.demo .wbody{grid-template-columns:400px 1fr}
+.fd .hx-d-win .win.demo .wh b{font-size:28px}
+.fd .hx-d-win .win.demo .wsub{font-size:14.5px}
+.fd .hx-d-win .win.demo .wg{font-size:14px;padding:8px 18px 4px}
+.fd .hx-d-win .win.demo .wlist .r{padding:9px 18px;grid-template-columns:28px minmax(0,1fr) auto}
+.fd .hx-d-win .win.demo .wlist .r .m svg{width:28px;height:28px;display:block}
+.fd .hx-d-win .win.demo .wlist .r b{font-size:16.5px}
+.fd .hx-d-win .win.demo .r small,.fd .hx-d-win .win.demo .r em{font-size:14.5px}
+.fd .hx-d-win .win.demo .r em.bad{color:#C4001A;font-weight:700}
+.fd .hx-d-win .win.demo .whint{font-size:14px;padding:10px 18px 12px}
+.fd .hx-d-win .win.demo .wrc{padding:4px 56px 4px 44px}
+.fd .hx-d-win .win.demo .wrh{padding:12px 0 10px}
+.fd .hx-d-win .win.demo .wrh svg{width:52px;height:52px;display:block;margin:0 auto}
+.fd .hx-d-win .win.demo .wrh h3{font-size:30px}
+.fd .hx-d-win .win.demo .wrh p{font-size:15px}
+.fd .hx-d-win .win.demo .wkv div{font-size:16px;padding:8px 0}
+.fd .hx-d-win .win.demo .wkv div>span:last-child{color:#2C2C30}
+.fd .hx-d-win .win.demo .wkv .wn ul{font-size:15px;gap:4px;color:#2C2C30}
+.fd .hx-d-win .win.demo .wkv .wn li i{width:8px;height:8px;margin-top:7px}
+.fd .hx-d-win .win.demo .wraw{font-size:15.5px;padding:8px 0}
+.fd .hx-d-win .win.demo .wjson{font-size:14px;max-height:330px}
+@media (max-width:1060px){.fd .hx-d-win .win.demo .wbody{grid-template-columns:340px 1fr}.fd .hx-d-win .win.demo .wrc{padding:4px 28px}}
 @media (max-width:699px){
   .fd .hx-d{padding:24px 0 32px;background:#fff}
   .fd .hx-d-top{padding:0 20px}
