@@ -257,3 +257,4 @@
 .nl .vbadge span{font-size:11px;color:rgba(60,60,67,.6);display:block}
 .nl .code{margin-top:14px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--grouped);border-radius:8px;padding:10px;color:var(--label-2);word-break:break-all}
 .nl .copy{margin-top:10px;width:100%;border:0;background:rgba(0,122,255,.1);color:var(--blue);font-weight:600;font-size:15px;padding:11px;border-radius:10px}
+.nl .lt h1 .lt-home{color:inherit;text-decoration:none}
