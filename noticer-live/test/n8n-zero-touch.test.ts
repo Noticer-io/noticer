@@ -87,3 +87,19 @@ test("HubSpot ids only from create or update contact steps", () => {
   assert.equal(hubspotRecordId(ex, deals), null);
   assert.equal(hubspotRecordId(run(9, "success", [{ id: "not-a-number" }]), wf), null);
 });
+
+test("free scan window: starts just before the last 7 days (SYNTHETIC)", async () => {
+  const { scanStartCursor } = await import("../lib/connect/n8n-runs");
+  const now = Date.parse("2026-12-12T12:00:00Z");
+  const since = now - 7 * 86_400_000;
+  const at = (id: number, iso: string): N8nExecution => ({ id, status: "success", stoppedAt: iso });
+  // Runs 10 and 11 are older than the window, 12 to 14 are inside it.
+  const runs = [at(14, "2026-12-12T11:00:00Z"), at(13, "2026-12-10T09:00:00Z"), at(12, "2026-12-06T08:00:00Z"), at(11, "2026-12-04T08:00:00Z"), at(10, "2026-12-01T08:00:00Z")];
+  assert.equal(scanStartCursor(runs, since), "11");
+  // Every fetched run inside the window: start just before the oldest one.
+  assert.equal(scanStartCursor(runs.slice(0, 3), since), "11");
+  assert.equal(scanStartCursor([], since), null);
+  // The watch then judges exactly the runs inside the window, oldest first.
+  const { claims } = runsToClaims(runs.map((r) => ({ ...r, workflowData: wf, data: { resultData: { lastNodeExecuted: "Create contact", runData: { "Create contact": [{ data: { main: [[{ json: { id: String(r.id) } }]] } }] } } } })), { afterId: scanStartCursor(runs, since), clientLabel: "Default" });
+  assert.deepEqual(claims.map((c) => c.execution_id), ["12", "13", "14"]);
+});

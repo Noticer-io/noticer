@@ -2,7 +2,7 @@
 // before anything is read; the account's plan follows the subscription.
 import { Webhooks } from "@polar-sh/nextjs";
 import type { NextRequest } from "next/server";
-import { ensureBilling, flowPlanForProduct, planForProduct } from "@/lib/watch/billing";
+import { ensureBilling, flowPlanForProduct, offerProducts, planForProduct } from "@/lib/watch/billing";
 import { rpc } from "@/lib/watch/db";
 
 export const maxDuration = 60;
@@ -23,6 +23,31 @@ export async function POST(request: NextRequest) {
       const customer = pick(data, "customer") as Loose | undefined;
       const userId = String(pick(customer, "externalId", "external_id") ?? "");
       const productId = String(pick(data, "productId", "product_id") ?? "");
+
+      // The Silent Failure Report offer. Before migration 010 these calls fail and the event
+      // is answered with an error, so Polar keeps it and can send it again later.
+      const offer = offerProducts();
+      const meta = (pick(data, "metadata") as Loose | undefined) ?? {};
+      const offerClient = String(meta.noticer_client ?? "") || null;
+      if (offer.report && productId === offer.report) {
+        if (type === "order.paid") {
+          await rpc("watch_report_order_add", {
+            p_order_id: String(pick(data, "id") ?? ""),
+            p_email: String(pick(customer, "email") ?? "") || null,
+            p_user: /^[0-9a-f-]{36}$/i.test(userId) ? userId : null,
+            p_client: offerClient,
+          });
+        } else if (type === "order.refunded") {
+          await rpc("watch_report_order_refund", { p_order_id: String(pick(data, "id") ?? "") });
+        }
+        return;
+      }
+      if (offer.watch && productId === offer.watch) {
+        if (!type.startsWith("subscription.") || !/^[0-9a-f-]{36}$/i.test(userId)) return;
+        const status = type === "subscription.revoked" ? "revoked" : String(pick(data, "status") ?? "");
+        await rpc("watch_watch_sub_set", { p_subscription: String(pick(data, "id") ?? ""), p_user: userId, p_client: offerClient, p_status: status });
+        return;
+      }
 
       // Founding year, paid once: applied to the buyer's account now, or when they sign up.
       if (type === "order.paid") {

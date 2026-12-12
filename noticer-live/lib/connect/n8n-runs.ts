@@ -167,6 +167,21 @@ export function runsToClaims(
   return { claims, cursor: top === null ? null : String(top) };
 }
 
+/**
+ * Where the free scan starts: the id of the newest run that finished before the scan window,
+ * so the regular watch judges every run inside the window, oldest first, through the same
+ * fixed rules. When every fetched run is inside the window, it starts just before the oldest
+ * one. Null only when n8n returned no runs at all.
+ */
+export function scanStartCursor(executions: N8nExecution[], sinceMs: number): string | null {
+  const ids = executions.map((e) => Number(e.id)).filter(Number.isFinite);
+  if (!ids.length) return null;
+  const at = (e: N8nExecution) => Date.parse(String(e.stoppedAt ?? e.startedAt ?? ""));
+  const before = executions.filter((e) => Number.isFinite(Number(e.id)) && Number.isFinite(at(e)) && at(e) < sinceMs).map((e) => Number(e.id));
+  if (before.length) return String(Math.max(...before));
+  return String(Math.min(...ids) - 1);
+}
+
 export interface ScanWorkflow {
   workflow: string;
   client: string;

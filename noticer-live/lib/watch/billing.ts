@@ -1,12 +1,12 @@
 // Polar billing: products for the paid plans, checkout, the customer portal and the webhook.
 // Set up on first use: the products and the webhook endpoint are created if they are missing.
 import "server-only";
-import { FLOW_PAID, FLOW_PLANS, FOUNDING, PAID_PLANS, PLANS, SITE_URL, YEARLY_MONTHS, requireEnv, yearlyPrice, type FlowPlanId, type PlanId } from "./config";
+import { FLOW_PAID, FLOW_PLANS, FOUNDING, PAID_PLANS, PLANS, SITE_URL, YEARLY_MONTHS, env, requireEnv, yearlyPrice, type FlowPlanId, type PlanId } from "./config";
 import { rpc } from "./db";
 
 const API = "https://api.polar.sh/v1";
 const WEBHOOK_URL = `${SITE_URL}/api/polar/webhook`;
-const EVENTS = ["subscription.active", "subscription.updated", "subscription.uncanceled", "subscription.canceled", "subscription.revoked", "order.paid"];
+const EVENTS = ["subscription.active", "subscription.updated", "subscription.uncanceled", "subscription.canceled", "subscription.revoked", "order.paid", "order.refunded"];
 
 export interface Billing {
   products: Partial<Record<PlanId, string>>;
@@ -207,6 +207,30 @@ export async function createFoundingCheckout(user: { id: string; email: string }
     customer_email: user?.email || undefined,
     success_url: user ? `${SITE_URL}/app/agency?upgraded=1` : `${SITE_URL}/login?mode=signup&next=/app/agency&founding=1`,
     metadata: { noticer_founding: "1" },
+  });
+}
+
+/**
+ * The Silent Failure Report offer. Its two Polar products are never made by code: they are set
+ * up once by hand, and their ids are given in POLAR_REPORT_PRODUCT_ID and POLAR_WATCH_PRODUCT_ID.
+ * Until they are, checkout answers that it is not open yet.
+ */
+export class OfferNotReady extends Error {}
+
+export function offerProducts(): { report: string | null; watch: string | null } {
+  return { report: env("POLAR_REPORT_PRODUCT_ID") ?? null, watch: env("POLAR_WATCH_PRODUCT_ID") ?? null };
+}
+
+/** Checkout for one client's Silent Failure Report (one time) or Keep Watching (monthly). */
+export async function createOfferCheckout(user: { id: string; email: string }, what: "report" | "watch", client: string): Promise<string> {
+  const product = offerProducts()[what];
+  if (!product || !env("POLAR_ACCESS_TOKEN")) throw new OfferNotReady(`${what} checkout is not set up yet`);
+  return checkout({
+    products: [product],
+    external_customer_id: user.id,
+    customer_email: user.email || undefined,
+    success_url: `${SITE_URL}/app/agency?${what === "report" ? "report" : "watching"}=1`,
+    metadata: { noticer_offer: what, noticer_client: client.slice(0, 80) },
   });
 }
 

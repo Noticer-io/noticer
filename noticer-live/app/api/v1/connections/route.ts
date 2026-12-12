@@ -11,6 +11,7 @@ import { DestinationError, discover, hubspotVerify, parseZapExport } from "@/lib
 import { N8nError, normaliseBase } from "@/lib/connect/n8n-api";
 import { cleanLabel } from "@/lib/connect/n8n-runs";
 import { firstScan } from "@/lib/connect/n8n-poll";
+import { OFFER } from "@/lib/watch/config";
 
 export const maxDuration = 60;
 
@@ -109,7 +110,9 @@ async function connectN8n(owner: string, body: { base_url?: unknown; api_key?: u
   // The first look also proves the key works. Nothing is saved if it fails.
   let scan: Awaited<ReturnType<typeof firstScan>>;
   try {
-    scan = await firstScan(base, apiKey, clientLabel);
+    // The free scan: the watch starts just before the last OFFER.scanDays days, so those runs
+    // are judged by the same fixed rules as new ones, a few minutes after connecting.
+    scan = await firstScan(base, apiKey, clientLabel, undefined, { scanDays: OFFER.scanDays });
   } catch (e) {
     return json({ error: e instanceof N8nError ? e.message : `Noticer could not read your n8n: ${(e as Error).message}` }, 400);
   }
@@ -128,7 +131,7 @@ async function connectN8n(owner: string, body: { base_url?: unknown; api_key?: u
     saved = await rpc("watch_conn_save", {
       p_owner: owner, p_provider: "n8n", p_label: `n8n ${new URL(base).host}`,
       p_token: JSON.stringify({ n8n: apiKey, noticer: key.key }),
-      p_meta: { base_url: base, client_label: clientLabel, hint: apiKey.slice(-4), cursor: scan.cursor },
+      p_meta: { base_url: base, client_label: clientLabel, hint: apiKey.slice(-4), cursor: scan.cursor, scanned_from: scan.scanned_from },
     });
   } catch {
     return json({ error: "Could not save the connection. Run database update 009 first, or try again in a minute." }, 503);
@@ -139,6 +142,7 @@ async function connectN8n(owner: string, body: { base_url?: unknown; api_key?: u
     workflows: scan.workflows,
     // Straight from n8n's own run statuses: a first look, not a signed Noticer verdict.
     first_look: scan.scan,
-    note: "Noticer now reads every new run of these workflows. Nothing was added to any workflow.",
+    scanned_from: scan.scanned_from,
+    note: `Noticer is checking the runs of the last ${OFFER.scanDays} days now, then every new run. Nothing was added to any workflow.`,
   });
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, supabase } from "@/components/watch/client";
 import { ConnectN8n } from "./ConnectN8n";
+import { FreeScan, WatchOffer, useOfferCheckout, type Offer, type ScanClaim } from "./FreeScan";
 import { n8nTemplate } from "./n8n";
 import { makeBlueprint } from "./make";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -24,8 +25,12 @@ interface Feed {
   keys: { id: string; prefix: string; created_at: string; last_used_at: string | null }[];
   clients: { id: string; name: string; share_token: string }[];
   flows: { id: string; client_id: string; name: string; expected_every_minutes: number | null; last_claim_at: string | null; last_verdict: Verdict | null }[];
-  claims: { id: string; flow_id: string; kind: "run" | "missed"; claimed_count: number | null; record_id: string | null; verdict: Verdict; finding: string; receipt_id: string | null; created_at: string }[];
+  claims: (ScanClaim & { flow_id: string })[];
+  /** The Silent Failure Report offer: what this account has bought. */
+  offer?: Offer;
 }
+
+const NO_OFFER: Offer = { reports: [], watching: [], scan_days: 7, report_price: 149, watch_price: 49 };
 
 const PLAN_NAME = { free: "Free", solo: "Solo", agency: "Agency", scale: "Scale" } as const;
 /** Where a buyer can write for setup help. Hidden when not set. */
@@ -88,6 +93,7 @@ export function AgencyDashboard() {
   const [view, setView] = useState<"home" | "plans" | "account">("home");
   const [conns, setConns] = useState<{ id: string; provider: string; label: string; last_ok_at: string | null }[] | null>(null);
   const [hubBusy, setHubBusy] = useState(false);
+  const offerCheckout = useOfferCheckout(setNotice);
 
   const load = useCallback(async () => {
     const r = await api<Feed>("/api/agency/feed");
@@ -104,6 +110,11 @@ export function AgencyDashboard() {
     setLogo((l) => l || r.data.brand_logo_url || "");
   }, []);
 
+  const loadConns = useCallback(async () => {
+    const r = await api<{ connections?: { id: string; provider: string; label: string; last_ok_at: string | null }[] }>("/api/v1/connections");
+    if (r.ok) setConns(r.data.connections ?? []);
+  }, []);
+
   useEffect(() => {
     setOrigin(window.location.origin);
     (async () => {
@@ -115,23 +126,28 @@ export function AgencyDashboard() {
       setEmail(data.session.user.email ?? "");
       const p = new URLSearchParams(window.location.search);
       if (p.get("upgraded")) setNotice("Thank you. Your plan is being switched on; it can take a few seconds to show here.");
+      if (p.get("report")) setNotice("Thank you. Your full report is being unlocked; it can take a few seconds to show here.");
+      if (p.get("watching")) setNotice("Thank you. Keep Watching is being switched on; it can take a few seconds to show here.");
+      const hs = p.get("hubspot");
+      if (hs) setNotice(hs === "connected" ? "HubSpot connected. Each contact a run claims is now looked up." : hs === "cancelled" ? "HubSpot was not connected. You can try again any time." : "HubSpot could not be connected. Please try again.");
       const w = p.get("want");
       if (w && /^(solo|agency|scale)$/.test(w)) {
         setWant(w);
         setView("plans");
       }
       if (p.size) window.history.replaceState(null, "", "/app/agency");
-      await load();
+      await Promise.all([load(), loadConns()]);
     })();
     const t = setInterval(() => document.visibilityState === "visible" && void load(), 30_000);
     return () => clearInterval(t);
-  }, [load]);
+  }, [load, loadConns]);
 
-  // Until the first run arrives, look every 5 seconds so the first receipt shows right away.
-  const waiting = Boolean(feed && feed.claims.length === 0 && (newKey || feed.keys.length > 0));
+  // Until the first run arrives, look often so the first receipt (or the free scan) shows right away.
+  const n8nConnected = Boolean(conns?.some((c) => c.provider === "n8n"));
+  const waiting = Boolean(feed && feed.claims.length === 0 && (newKey || feed.keys.length > 0 || n8nConnected));
   useEffect(() => {
     if (!waiting) return;
-    const t = setInterval(() => document.visibilityState === "visible" && void load(), 5_000);
+    const t = setInterval(() => document.visibilityState === "visible" && void load(), 10_000);
     return () => clearInterval(t);
   }, [waiting, load]);
 
@@ -146,10 +162,6 @@ export function AgencyDashboard() {
     }
   };
 
-  const loadConns = useCallback(async () => {
-    const r = await api<{ connections?: { id: string; provider: string; label: string; last_ok_at: string | null }[] }>("/api/v1/connections");
-    if (r.ok) setConns(r.data.connections ?? []);
-  }, []);
   const go = (v: "home" | "plans" | "account") => {
     setView(v);
     if (v === "account") void loadConns();
@@ -217,13 +229,7 @@ export function AgencyDashboard() {
     if (r.ok && r.data.url) window.location.assign(r.data.url);
     else setNotice(r.data.error ?? "The billing page could not be opened. Try again in a minute.");
   };
-  const checkout = async (plan: string, interval: "month" | "year" = "month") => {
-    setBusy(interval === "year" ? `${plan}-year` : plan);
-    const r = await api<{ url?: string }>("/api/agency/checkout", { body: { plan, interval } });
-    setBusy("");
-    if (r.ok && r.data.url) window.location.assign(r.data.url);
-    else setNotice(r.data.error ?? "Checkout could not be started.");
-  };
+
   const download = (key?: string, tool: "n8n" | "make" = "n8n") => {
     const o = { key, client: clientLabel.trim() || undefined, site: origin };
     const data = JSON.stringify(tool === "make" ? makeBlueprint(o) : n8nTemplate(o), null, 2);
@@ -257,6 +263,14 @@ export function AgencyDashboard() {
   -H "content-type: application/json" \\
   -d '{"client":"${clientLabel.trim() || "Acme Dental"}","workflow":"New leads to CRM","count":14,"expected_every_minutes":60}'`;
 
+  const offer = feed.offer ?? NO_OFFER;
+  const scanClient = feed.clients[0]?.name ?? "your client";
+  // Accounts on an old paid plan keep everything they had. Everyone else starts with the free scan.
+  const paidPlan = feed.plan !== "free" && !feed.trial_until;
+  const unlocked = paidPlan || offer.reports.length > 0;
+  const watching = paidPlan || offer.watching.length > 0;
+  const badge = paidPlan ? PLAN_NAME[feed.plan] : watching ? "Watching" : unlocked ? "Report unlocked" : "Free scan";
+
   const card = "rounded-xl border border-[var(--nt-line)] bg-white";
   const btn = "cursor-pointer rounded-lg bg-[var(--nt-ink)] px-5 py-2.5 text-[15px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60";
   const quiet = "cursor-pointer rounded-lg border border-[var(--nt-line)] bg-white px-4 py-2 text-[14px] text-[var(--nt-ink)] transition-colors hover:border-[var(--nt-ink)] disabled:opacity-60";
@@ -281,7 +295,7 @@ export function AgencyDashboard() {
         <div className="mx-auto flex w-full max-w-[1080px] items-center justify-between gap-3 px-5 pt-5 sm:px-8">
           <div className="flex items-center gap-3">
             <Link href="/" className="text-[var(--nt-ink)]" aria-label="Noticer home"><Wordmark size={24} /></Link>
-            <span className="rounded-full border border-[var(--nt-line)] px-2.5 py-0.5 text-[12px] text-[var(--nt-ink-2)]">{feed.trial_until ? "Agency trial" : PLAN_NAME[feed.plan]}</span>
+            <span className="rounded-full border border-[var(--nt-line)] px-2.5 py-0.5 text-[12px] text-[var(--nt-ink-2)]">{badge}</span>
           </div>
           <div className="flex items-center gap-4 text-[14px] text-[var(--nt-ink-2)]">
             <span className="hidden md:inline">{email}</span>
@@ -299,7 +313,7 @@ export function AgencyDashboard() {
         </div>
         <nav aria-label="Dashboard" className="mx-auto mt-4 flex w-full max-w-[1080px] gap-6 px-5 sm:px-8">
           {tab("home", "Overview")}
-          {tab("plans", "Plans")}
+          {tab("plans", "Pricing")}
           {tab("account", "Account")}
         </nav>
       </header>
@@ -311,15 +325,32 @@ export function AgencyDashboard() {
           </p>
         )}
 
-        {view === "home" && (
+        {view === "home" && !unlocked && (
+          <FreeScan
+            offer={offer}
+            claims={feed.claims}
+            client={scanClient}
+            n8nConnected={n8nConnected}
+            hubspotConnected={Boolean(hubspot)}
+            hubBusy={hubBusy}
+            onConnectHubspot={connectHubspot}
+            onConnected={() => { void load(); void loadConns(); }}
+            setNotice={setNotice}
+          />
+        )}
+
+        {view === "home" && unlocked && (
           <>
-            {feed.trial_until && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--nt-line)] bg-white px-5 py-3.5 text-[15px]">
-                <span className="text-[var(--nt-ink-2)]">
-                  <span className="text-[var(--nt-ink)]">Free Agency trial until {when(feed.trial_until).split(",")[0]}.</span> Then Free by itself. No card, nothing to cancel.
-                </span>
-                <button type="button" className="cursor-pointer font-medium text-[var(--nt-ink)] underline decoration-[var(--nt-line)] underline-offset-4 hover:decoration-[var(--nt-ink)]" onClick={() => go("plans")}>See plans</button>
-              </div>
+            {!paidPlan && feed.clients.length > 0 && (
+              <section className={`${card} p-6`}>
+                <p className="nt-display text-[28px]">Your Silent Failure Report is ready.</p>
+                <p className="mt-2 text-[15px] text-[var(--nt-ink-2)]">
+                  Every check has its signed receipt below. Open the report from the client card and copy its link to forward to your client.
+                </p>
+              </section>
+            )}
+            {!watching && feed.clients.length > 0 && (
+              <WatchOffer offer={offer} client={scanClient} busy={offerCheckout.busy === "watch"} onGo={() => offerCheckout.go("watch", scanClient)} />
             )}
 
             {feed.claims.length > 0 && feed.claims.length <= 3 && feed.claims[feed.claims.length - 1].receipt_id && (
@@ -462,63 +493,54 @@ export function AgencyDashboard() {
 
         {view === "plans" && (
           <section id="plan" className="scroll-mt-6">
-            <p className={kicker}>Plans</p>
-            <h1 className="nt-display mt-3 text-[40px] leading-[1.08] sm:text-[48px]">Priced by clients.</h1>
-            <p className="mt-3 text-[16px] text-[var(--nt-ink-2)]">
-              You are on {feed.trial_until ? "the free Agency trial" : `the ${PLAN_NAME[feed.plan]} plan`}: {feed.limits.clients} client{feed.limits.clients === 1 ? "" : "s"}, {feed.limits.checks.toLocaleString("en-US")} checks a month, {feed.limits.history_days} days of history
-              {feed.plan_until && feed.plan !== "free" && !feed.trial_until ? `, paid until ${when(feed.plan_until).split(",")[0]} ${new Date(feed.plan_until).getFullYear()}` : ""}.
-              {feed.trial_until ? ` The trial runs until ${when(feed.trial_until).split(",")[0]}, then your account moves to the Free plan by itself. No card, nothing to cancel.` : ""}
+            <p className={kicker}>Pricing</p>
+            <h1 className="nt-display mt-3 text-[40px] leading-[1.08] sm:text-[48px]">See the misses first. Pay only to keep the proof.</h1>
+            <p className="mt-3 max-w-[38em] text-[16px] text-[var(--nt-ink-2)]">
+              {paidPlan
+                ? `You are on the ${PLAN_NAME[feed.plan]} plan: ${feed.limits.clients} client${feed.limits.clients === 1 ? "" : "s"}${feed.plan_until ? `, paid until ${when(feed.plan_until).split(",")[0]} ${new Date(feed.plan_until).getFullYear()}` : ""}. It stays as it is.`
+                : "The scan is free for one client. The report and the watch are priced per client."}
             </p>
-            <div className="max-w-[420px]"><UsageMeter used={feed.usage?.checks ?? 0} limit={feed.limits.checks} /></div>
-            {feed.plan !== "free" && !feed.trial_until && (
+            {(paidPlan || watching) && (
               <button type="button" className={`${quiet} mt-5`} disabled={busy === "portal"} onClick={openPortal}>
                 {busy === "portal" ? "Opening…" : "Invoices, card, or cancel"}
               </button>
             )}
 
-            {(feed.plan === "free" || feed.plan === "solo" || Boolean(feed.trial_until)) && (
-              <div className="mt-10 flex flex-col gap-6 rounded-xl bg-[var(--nt-ink)] p-7 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9">
-                <div>
-                  <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-[#A29F97]">Founding agencies · first 10 only</p>
-                  <p className="nt-display mt-3 text-[32px] leading-[1.1] sm:text-[38px]">A full year of Agency for $199</p>
-                  <p className="mt-3 text-[15px] leading-relaxed text-[#C9C6BE]">15 clients, 50,000 checks a month, reports with your logo. Normally $99 a month.</p>
-                </div>
-                <button type="button" className="shrink-0 cursor-pointer rounded-lg bg-white px-6 py-3 text-[16px] font-medium text-[var(--nt-ink)] transition-opacity hover:opacity-90 disabled:opacity-60" disabled={busy === "founding"} onClick={() => checkout("founding")}>
-                  {busy === "founding" ? "Opening…" : "Take a founding place"}
-                </button>
-              </div>
-            )}
-
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
               {([
-                ["solo", "Solo", "$29", "$290 a year", "For freelancers", ["3 clients", "10,000 checks a month", "30 days of history"]],
-                ["agency", "Agency", "$99", "$990 a year", "Recommended", ["15 clients", "50,000 checks a month", "Your logo on reports"]],
-                ["scale", "Scale", "$299", "$2,990 a year", "For larger agencies", ["50 clients", "250,000 checks a month", "24 months of reports"]],
-              ] as const).map(([id, name, price, year, tag, lines]) => {
-                const rec = id === "agency";
-                const current = feed.plan === id && !feed.trial_until;
+                ["scan", "Free scan", "$0", "", `Last ${offer.scan_days} days of one client's n8n runs`, ["Counts of proved, missed and not certified runs", "One missed run shown in full, with its receipt", "Read only access"]],
+                ["report", "Silent Failure Report", `$${offer.report_price}`, "one time, per client", "Every run n8n still holds for that client", ["Every miss with its signed receipt", "Which workflow, which run, what was missing", "A report link in your name for the client", "Refunded in full if it shows no misses"]],
+                ["watch", "Keep Watching", `$${offer.watch_price}`, "a month, per client", "Every new run, checked as it happens", ["An alert on the first miss", "A signed monthly report for the client", "Cancel any time"]],
+              ] as const).map(([id, name, price, per, covers, lines]) => {
+                const rec = id === "report";
+                const have = id === "scan" ? true : id === "report" ? unlocked : watching;
                 return (
-                  <article key={id} className={`flex flex-col rounded-xl bg-white p-6 ${rec ? "border-2 border-[var(--nt-ink)]" : "border border-[var(--nt-line)]"} ${want === id ? "ring-2 ring-[var(--nt-ink-3)] ring-offset-2 ring-offset-[var(--nt-paper)]" : ""}`}>
-                    <p className={`text-[12px] font-medium uppercase tracking-[0.14em] ${rec ? "text-[var(--nt-ink)]" : "text-[var(--nt-ink-3)]"}`}>{tag}</p>
-                    <h2 className="mt-3 text-[20px] font-medium">{name}</h2>
-                    <p className="mt-2"><span className="nt-display text-[44px] leading-none">{price}</span><span className="text-[15px] text-[var(--nt-ink-2)]"> a month</span></p>
-                    <p className="mt-1 text-[14px] text-[var(--nt-ink-3)]">or {year}, 2 months free</p>
-                    <ul className="mt-6 flex-1 space-y-2.5 border-t border-[var(--nt-line-2)] pt-5 text-[15px]">
+                  <article key={id} className={`flex flex-col rounded-xl bg-white p-6 ${rec ? "border-2 border-[var(--nt-ink)]" : "border border-[var(--nt-line)]"}`}>
+                    <h2 className="text-[20px] font-medium">{name}</h2>
+                    <p className="mt-2"><span className="nt-display text-[44px] leading-none">{price}</span>{per && <span className="text-[15px] text-[var(--nt-ink-2)]"> {per}</span>}</p>
+                    <p className="mt-2 text-[14px] text-[var(--nt-ink-2)]">{covers}</p>
+                    <ul className="mt-5 flex-1 space-y-2.5 border-t border-[var(--nt-line-2)] pt-5 text-[15px]">
                       {lines.map((l) => <li key={l}>{l}</li>)}
                     </ul>
-                    {current ? (
-                      <p className="mt-6 text-center text-[15px] text-[var(--nt-proved)]">Your current plan</p>
+                    {id === "scan" ? (
+                      <button type="button" className={`${quiet} mt-6 py-2.5 text-[15px]`} onClick={() => go("home")}>{have && feed.claims.length ? "See your scan" : "Start the free scan"}</button>
+                    ) : have ? (
+                      <p className="mt-6 text-center text-[15px] text-[var(--nt-proved)]">{id === "report" ? "Unlocked" : "On"}</p>
                     ) : (
-                      <div className="mt-6 grid gap-2">
-                        <button type="button" className={rec ? btn : quiet + " py-2.5 text-[15px]"} disabled={busy === id} onClick={() => checkout(id)}>{busy === id ? "Opening…" : `Choose ${name} monthly`}</button>
-                        <button type="button" className="cursor-pointer py-1 text-[14px] text-[var(--nt-ink-2)] underline underline-offset-4 hover:text-[var(--nt-ink)] disabled:opacity-60" disabled={busy === `${id}-year`} onClick={() => checkout(id, "year")}>{busy === `${id}-year` ? "Opening…" : "Pay yearly, 2 months free"}</button>
-                      </div>
+                      <button
+                        type="button"
+                        className={`${rec ? btn : quiet + " py-2.5 text-[15px]"} mt-6`}
+                        disabled={offerCheckout.busy === id || !feed.clients.length}
+                        onClick={() => offerCheckout.go(id, scanClient)}
+                      >
+                        {offerCheckout.busy === id ? "Opening…" : !feed.clients.length ? "Run the free scan first" : id === "report" ? `Unlock for ${scanClient}` : `Watch ${scanClient}`}
+                      </button>
                     )}
                   </article>
                 );
               })}
             </div>
-            <p className="mt-5 text-[14px] text-[var(--nt-ink-3)]">The Free plan stays free for one client. Every plan has Slack alerts, signed receipts and a monthly proof report for each client. <Link href="/pricing" className="underline underline-offset-4">Full plan details</Link></p>
+            <p className="mt-5 text-[14px] text-[var(--nt-ink-3)]">Prices in US dollars. Works today with n8n and HubSpot contacts. <Link href="/pricing" className="underline underline-offset-4">How it works</Link></p>
           </section>
         )}
 

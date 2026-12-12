@@ -46,8 +46,7 @@ export function QueryNotice() {
   const [text, setText] = useState("");
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get("founding") === "full") setText("All ten founding places are taken. The free plan is still open, and Agency is $99 a month.");
-    else if (p.get("checkout") === "later") setText("Checkout is not open right now. Start free and we will hold your founding place.");
+    if (p.get("checkout") === "later") setText("Checkout is not open right now. The free scan is, and it needs no card.");
   }, []);
   return text ? <p className="notice" role="status">{text}</p> : null;
 }

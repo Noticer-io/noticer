@@ -1,4 +1,4 @@
-// Pricing: the same tiers as the front door (approved ladder, 2026-12-12).
+// Pricing: the same three offers as the front door (Silent Failure Report, Dec 2026).
 import type { Metadata } from "next";
 import { Footer, Nav } from "@/components/front/FrontDoor";
 import { FrontEffects } from "@/components/front/FrontEffects";
@@ -7,7 +7,7 @@ import "@/components/front/front.css";
 
 export const metadata: Metadata = {
   title: "Pricing · Noticer",
-  description: "Priced by clients. Free for one client, Solo $29, Agency $99, Scale $299 a month. Founding offer: Agency for $199 for the first year.",
+  description: "A free scan of one client's n8n runs. The Silent Failure Report is $149 one time per client. Keep Watching is $49 a month per client.",
 };
 
 export default function PricingPage() {

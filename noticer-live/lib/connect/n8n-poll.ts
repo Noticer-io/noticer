@@ -6,7 +6,7 @@ import { POST as postClaim } from "@/app/api/v1/claims/route";
 import { SITE_URL } from "@/lib/watch/config";
 import { rpc } from "@/lib/watch/db";
 import { N8nError, n8nClient, type Fetcher } from "./n8n-api";
-import { runsToClaims, scanSummary, type N8nWorkflow, type ScanWorkflow } from "./n8n-runs";
+import { runsToClaims, scanStartCursor, scanSummary, type N8nWorkflow, type ScanWorkflow } from "./n8n-runs";
 import { publicFetch } from "./public-fetch";
 
 /** What the connection keeps encrypted: the agency's n8n key and the Noticer key it claims with. */
@@ -46,14 +46,24 @@ const byId = (wfs: N8nWorkflow[]) => Object.fromEntries(wfs.filter((w) => w.id !
 
 /**
  * The first look right after connecting: the last runs n8n still holds, summarised per workflow.
- * Returns the cursor to start watching from, so old runs are not judged as if they were new.
+ * Returns the cursor to start watching from. With `scanDays`, the cursor sits just before that
+ * window, so the regular watch judges the window's runs (the free scan); without it, only new
+ * runs are judged.
  */
-export async function firstScan(base: string, n8nKey: string, clientLabel: string, fetcher: Fetcher = publicFetch): Promise<{ cursor: string | null; workflows: number; scan: ScanWorkflow[] }> {
+export async function firstScan(
+  base: string,
+  n8nKey: string,
+  clientLabel: string,
+  fetcher: Fetcher = publicFetch,
+  opts: { scanDays?: number; now?: number } = {},
+): Promise<{ cursor: string | null; workflows: number; scan: ScanWorkflow[]; scanned_from: string | null }> {
   const client = n8nClient(base, n8nKey, fetcher);
   const wfs = await client.workflows();
   const runs = await client.executions({ afterId: null, max: 200, includeData: true });
-  const { cursor } = runsToClaims(runs, { afterId: null, clientLabel, workflows: byId(wfs) });
-  return { cursor, workflows: wfs.length, scan: scanSummary(runs, clientLabel, byId(wfs)) };
+  const { cursor: newest } = runsToClaims(runs, { afterId: null, clientLabel, workflows: byId(wfs) });
+  const since = opts.scanDays ? (opts.now ?? Date.now()) - opts.scanDays * 86_400_000 : null;
+  const cursor = since === null ? newest : scanStartCursor(runs, since) ?? newest;
+  return { cursor, workflows: wfs.length, scan: scanSummary(runs, clientLabel, byId(wfs)), scanned_from: since === null ? null : new Date(since).toISOString() };
 }
 
 /** One poll of one connection. Returns the new cursor and how many runs were sent. */

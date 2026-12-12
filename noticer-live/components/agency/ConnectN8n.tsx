@@ -12,24 +12,24 @@ interface FirstLook {
   last_run_at: string | null;
 }
 
-export function ConnectN8n({ onDone }: { onDone?: () => void }) {
+export function ConnectN8n({ onDone, bare = false }: { onDone?: () => void; bare?: boolean }) {
   const [base, setBase] = useState("");
   const [key, setKey] = useState("");
   const [client, setClient] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [look, setLook] = useState<{ workflows: number; first_look: FirstLook[] } | null>(null);
+  const [look, setLook] = useState<{ workflows: number; first_look: FirstLook[]; note?: string } | null>(null);
 
   const connect = async () => {
     setBusy(true);
     setError("");
-    const r = await api<{ error?: string; workflows: number; first_look: FirstLook[] }>("/api/v1/connections", {
+    const r = await api<{ error?: string; workflows: number; first_look: FirstLook[]; note?: string }>("/api/v1/connections", {
       body: { provider: "n8n", base_url: base.trim(), api_key: key.trim(), client_label: client.trim() },
     });
     setBusy(false);
     if (!r.ok) return setError(r.data.error ?? "That did not connect.");
     setKey("");
-    setLook({ workflows: r.data.workflows, first_look: r.data.first_look ?? [] });
+    setLook({ workflows: r.data.workflows, first_look: r.data.first_look ?? [], note: r.data.note });
     onDone?.();
   };
 
@@ -37,10 +37,10 @@ export function ConnectN8n({ onDone }: { onDone?: () => void }) {
   const flagged = look?.first_look.filter((w) => w.errors || w.empty) ?? [];
 
   return (
-    <section className="rounded-2xl border border-[#E8E5DE] bg-white p-6 sm:p-8">
-      <h2 className="text-[20px] font-bold">Connect your n8n once. Nothing to add to any workflow.</h2>
-      <p className="mt-1 text-[15px] text-[#64748B]">
-        Noticer reads the runs of every workflow, catches the ones that fail, put out nothing or go quiet, and signs a receipt for each. Read only: it changes nothing in your n8n.
+    <section className={bare ? "" : "rounded-2xl border border-[#E8E5DE] bg-white p-6 sm:p-8"}>
+      {!bare && <h2 className="text-[20px] font-bold">Connect your n8n once. Nothing to add to any workflow.</h2>}
+      <p className={`${bare ? "" : "mt-1 "}text-[15px] text-[#64748B]`}>
+        Paste your n8n address and an API key once. Noticer reads the runs of every workflow and signs a receipt for each check. It only reads: nothing in your n8n changes. Tip: make a key just for Noticer, so you can delete it any time.
       </p>
       {!look ? (
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
@@ -57,7 +57,8 @@ export function ConnectN8n({ onDone }: { onDone?: () => void }) {
         </div>
       ) : (
         <div className="mt-4">
-          <p className="font-semibold">Connected. Watching {look.workflows} workflow{look.workflows === 1 ? "" : "s"} from now on.</p>
+          <p className="font-semibold">Connected: {look.workflows} workflow{look.workflows === 1 ? "" : "s"} found.</p>
+          {look.note && <p className="mt-1 text-[15px] text-[#64748B]">{look.note}</p>}
           <p className="mt-2 text-[14px] text-[#64748B]">First look at the runs your n8n still holds, from n8n&rsquo;s own run statuses (not yet signed by Noticer):</p>
           {flagged.length === 0 ? (
             <p className="mt-2 text-[15px]">No failed or empty runs found in that history.</p>

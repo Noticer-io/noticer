@@ -39,5 +39,7 @@ export const yearlyPrice = (plan: FlowPlanId): number => FLOW_PLANS[plan].price 
 /** New accounts get the Agency plan's features free for this many days, then fall back to Free. No card. */
 export const TRIAL_DAYS = 14;
 
+export { OFFER } from "@/lib/offer";
+
 /** Founding agencies: a full first year of the Agency plan, paid once. */
 export const FOUNDING = { price: 199, limit: 10 } as const;

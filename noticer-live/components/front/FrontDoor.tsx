@@ -1,8 +1,10 @@
-// The Noticer front door (approved launch page, 2026-12-11): one idea per section, one big
-// object per section. Every name and number in the product shots is labelled sample data.
+// The Noticer front door. Dec 2026 offer: the Silent Failure Report. Hero, prices right under it,
+// then the proof. One call to action throughout: run a free scan. Every name and number in the
+// product shots is labelled sample data.
 import { FrontEffects } from "./FrontEffects";
 import { DemoWindow, PhoneDemo } from "./DemoWindow";
 import { PricingSection, SIGNUP } from "./Pricing";
+import { OFFER } from "@/lib/offer";
 import { Slip } from "@/components/receipt/Slip";
 import { SAMPLE } from "@/lib/receipt/model";
 import "./front.css";
@@ -15,13 +17,12 @@ export function Nav() {
           <svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#0071E3" /><path d="M7.5 13.4l3.6 3.6 7.4-7.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           Noticer
         </a>
-        <a className="l" href="/#catch">How it catches</a>
-        <a className="l" href="/#receipts">Receipts</a>
-        <a className="l" href="/#report">Reports</a>
         <a className="l" href="/#price">Pricing</a>
-        <a className="l" href="/live">Live audit</a>
+        <a className="l" href="/#how">How it works</a>
+        <a className="l" href="/#receipts">Receipts</a>
+        <a className="l" href="/#faq">Questions</a>
         <a className="si" href="/login?next=/app/agency">Sign in</a>
-        <a className="pill" href={SIGNUP}>Start free</a>
+        <a className="pill" href={SIGNUP}>Run a free scan</a>
       </div>
     </nav>
   );
@@ -41,7 +42,7 @@ export function Footer() {
           <a href="/privacy">Privacy</a>
           <a href="mailto:hello@noticer.io">hello@noticer.io</a>
         </nav>
-        <span>Slack alerts and monthly reports included. Workflow steps send counts and record ids only. The optional HubSpot check also receives each form&rsquo;s email: Noticer keeps it encrypted until the check runs, then deletes it and keeps only a one way fingerprint.</span>
+        <span>Noticer reads n8n run history and checks whether each HubSpot contact a run names exists. It keeps counts, record ids and verdicts, never contact details.</span>
       </div>
     </footer>
   );
@@ -88,10 +89,11 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
       <main id="top">
         {hero ?? (<section className="hero">
           <div className="wrap">
-            <p className="name">Noticer for automation agencies</p>
-            <h1 className="h">Prove your automations worked. <span>Before your client asks.</span></h1>
-            <p className="sub">Your n8n, Make or Zapier run says success. Noticer checks the work really landed.</p>
-            <div className="ctas"><a className="btn" href={SIGNUP}>Start free pilot</a><a className="more" href="#how">See how it works</a></div>
+            <p className="name">For agencies that run n8n for clients</p>
+            <h1 className="h">Find the n8n runs that said success <span>but never reached HubSpot.</span></h1>
+            <p className="sub">Noticer checks each run against the real HubSpot record and signs a receipt for every miss. Free scan for one client.</p>
+            <div className="ctas"><a className="btn" href={SIGNUP}>Run a free scan</a><a className="more" href="#price">See prices</a></div>
+            <p className="live" style={{ marginTop: 14 }}>Read only. Nothing in your n8n or HubSpot changes.</p>
           </div>
           <Showcase />
         </section>)}
@@ -106,6 +108,8 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
           </section>
         )}
 
+        <PricingSection />
+
         <section className="dark" id="catch">
           <div className="wrap rv">
             <p className="kick">It catches the silent failure.</p>
@@ -114,7 +118,19 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
               <div className="vs ok"><p className="lab">The workflow said</p><p className="big">14</p><p className="cap">leads added</p><span className="chip">✓ Success</span></div>
               <div className="vs no"><p className="lab">The CRM had</p><p className="big">0</p><p className="cap">new leads</p><span className="chip">✕ Disproved</span></div>
             </div>
-            <p className="after">Noticer saw it at <b>11:00</b>. Your team heard in Slack at <b>11:01</b>. It was fixed by <b>11:22</b>. The client never knew.</p>
+            <p className="after">The run finished green. The contact was never created. Sample data.</p>
+          </div>
+        </section>
+
+        <section id="why">
+          <div className="wrap rv">
+            <p className="kick">Why your alerts stay quiet.</p>
+            <h2 className="h2" style={{ marginTop: 10 }}>Error alerts only fire on errors.</h2>
+            <div className="quotes">
+              <p>n8n&rsquo;s own docs: the Error Trigger &ldquo;only runs when an automatic workflow errors.&rdquo; <a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.errortrigger" target="_blank" rel="noreferrer">Source</a></p>
+              <p>Zapier emails you when a Zap &ldquo;errors 95% of the time it runs and has run more than 20 times in the past 7 days.&rdquo; <a href="https://help.zapier.com/hc/en-us/articles/19532291509901-More-time-to-fix-Zaps-that-error" target="_blank" rel="noreferrer">Source</a></p>
+              <p>A run that ends green without creating the contact trips neither. Noticer looks the contact up.</p>
+            </div>
           </div>
         </section>
 
@@ -149,8 +165,8 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
 
         <section className="soft" id="report">
           <div className="wrap rv">
-            <p className="kick">The monthly proof report.</p>
-            <h2 className="h2" style={{ marginTop: 10 }}>Your client sees the work.<br />With your name on it.</h2>
+            <p className="kick">For agencies.</p>
+            <h2 className="h2" style={{ marginTop: 10 }}>Forward the report to your client.<br />It shows what broke and that you caught it.</h2>
             <div className="doc">
               <div className="top"><span className="lg"><i>N</i>Northpeak Automation</span><span className="when">Prepared for Brightline Dental<br />November 2026</span></div>
               <h3>Every automation we run for you, checked and signed.</h3>
@@ -170,17 +186,30 @@ export function FrontDoor({ hero, hc, demo = true }: { hero?: React.ReactNode; h
 
         <section id="how">
           <div className="wrap rv">
-            <p className="kick">Set up in an afternoon.</p>
-            <h2 className="h2" style={{ marginTop: 10 }}>Three steps. Noticer never logs in to your automations.</h2>
+            <p className="kick">How it works.</p>
+            <h2 className="h2" style={{ marginTop: 10 }}>Three steps. Nothing to add to any workflow.</h2>
           </div>
           <div className="steps rv">
-            <div className="step"><span className="n">Step 1</span><b>Add one step to your workflow.</b><p>The Noticer step goes at the end of an n8n, Make or Zapier workflow and says what the run did.</p></div>
-            <div className="step"><span className="n">Step 2</span><b>Noticer checks where it landed.</b><p>It looks for the result where the work was meant to land: a HubSpot contact (Noticer can only read contacts), or any public page or API you name.</p></div>
-            <div className="step"><span className="n">Step 3</span><b>You hear first.</b><p>A Slack alert within minutes of a quiet failure, and a proof report for every client each month.</p></div>
+            <div className="step"><span className="n">Step 1</span><b>Connect n8n.</b><p>Paste your n8n address and an API key once. Noticer reads the run history n8n already keeps.</p></div>
+            <div className="step"><span className="n">Step 2</span><b>Connect HubSpot.</b><p>One approval on HubSpot&rsquo;s own screen. Noticer can only read whether a contact exists.</p></div>
+            <div className="step"><span className="n">Step 3</span><b>See the misses.</b><p>Every run from the last {OFFER.scanDays} days gets a verdict. One missed run is shown in full, free.</p></div>
           </div>
         </section>
 
-        <PricingSection />
+        <section className="soft" id="faq">
+          <div className="wrap rv">
+            <p className="kick">Questions.</p>
+            <h2 className="h2" style={{ marginTop: 10 }}>Before you connect.</h2>
+          </div>
+          <div className="faq rv">
+            <div><b>What can Noticer do with my n8n API key?</b><p>n8n API keys can do more than read. Noticer only calls n8n&rsquo;s read endpoints for workflows and runs. Make a key just for Noticer and delete it in n8n whenever you like.</p></div>
+            <div><b>What does Noticer keep?</b><p>Counts, HubSpot record ids, workflow names, verdicts and signed receipts. It never stores contact names, emails or the data inside your runs.</p></div>
+            <div><b>How far back does the scan go?</b><p>The last {OFFER.scanDays} days, up to the 100 newest runs. Self hosted n8n deletes runs older than 14 days by default, so a scan today keeps proof that would otherwise be gone.</p></div>
+            <div><b>Make and Zapier?</b><p>Not yet. The scan works with n8n workflows that create or update HubSpot contacts.</p></div>
+            <div><b>What if the report finds nothing?</b><p>Then you get your ${OFFER.reportPrice} back in full.</p></div>
+          </div>
+          <div className="ctas rv"><a className="btn" href={SIGNUP}>Run a free scan</a></div>
+        </section>
       </main>
       <Footer />
       <FrontEffects />

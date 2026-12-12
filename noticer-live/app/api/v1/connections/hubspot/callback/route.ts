@@ -1,12 +1,12 @@
 // GET /api/v1/connections/hubspot/callback?code=&state= : HubSpot sends the browser back here after
-// the customer approves. Saves the connection and returns to /app/gates.
+// the customer approves. Saves the connection and returns to the dashboard, where the free scan is.
 import { rpc } from "@/lib/watch/db";
 import { SITE_URL } from "@/lib/watch/config";
 import { exchangeCode, readState } from "@/lib/watch/hubspot-oauth";
 
 export const maxDuration = 30;
 
-const back = (q: string) => Response.redirect(`${SITE_URL}/app/gates?${q}`, 303);
+const back = (q: string) => Response.redirect(`${SITE_URL}/app/agency?${q}`, 303);
 
 export async function GET(request: Request) {
   const u = new URL(request.url);
