@@ -202,9 +202,9 @@ export function Gates() {
         <p className="ghead">In HubSpot</p>
         <div className="grp">
           <ol className="steps">
-            <li>Open Settings, then Integrations, then Private Apps (it may say Legacy Apps).</li>
-            <li>Create an app named Noticer. Under Scopes, tick <b>crm.objects.contacts.read</b> only.</li>
-            <li>Create it, then copy the access token. It starts with pat-.</li>
+            <li>Open Development, then Keys, then Service keys, and click Create service key.</li>
+            <li>Name it Noticer. Add one scope: <b>crm.objects.contacts.read</b>.</li>
+            <li>Create it, then copy the key. It starts with pat-. A private app token from before also works.</li>
           </ol>
         </div>
         <p className="ghead">Access token</p>

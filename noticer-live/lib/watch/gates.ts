@@ -52,14 +52,14 @@ async function hs(token: string, path: string, init: RequestInit = {}): Promise<
 /** Check a HubSpot private-app token: which portal, and that it may read contacts. */
 export async function hubspotVerify(token: string): Promise<{ hub_id: string; hint: string; scopes: string[] }> {
   if (!/^pat-[a-z0-9]{2,4}-[0-9a-f-]{20,}$/i.test(token)) {
-    throw new DestinationError("That does not look like a HubSpot private app token. It starts with pat-.");
+    throw new DestinationError("That does not look like a HubSpot service key or private app token. It starts with pat-.");
   }
   const info = await hs(token, "/account-info/v3/details");
   if (info.status === 401) throw new DestinationError("HubSpot did not accept that token.", 401);
   if (!info.ok) throw new DestinationError(`HubSpot answered HTTP ${info.status}.`, info.status);
   const details = (await info.json()) as { portalId?: number };
   const probe = await hs(token, "/crm/v3/objects/contacts?limit=1&properties=email");
-  if (probe.status === 403) throw new DestinationError("The token works but cannot read contacts. Give the app the crm.objects.contacts.read scope.", 403);
+  if (probe.status === 403) throw new DestinationError("The token works but cannot read contacts. Give the key the crm.objects.contacts.read scope.", 403);
   if (!probe.ok) throw new DestinationError(`HubSpot answered HTTP ${probe.status} when reading contacts.`, probe.status);
   return { hub_id: String(details.portalId ?? ""), hint: `pat-…${token.slice(-4)}`, scopes: ["crm.objects.contacts.read"] };
 }
