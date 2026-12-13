@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { cacheLife } from "next/cache";
 
 export interface ScoreboardRun {
   id: string;
@@ -39,8 +38,6 @@ function client() {
 
 /** Latest run per provider, newest first. */
 export async function loadScoreboard(): Promise<Loaded<ScoreboardRun>> {
-  "use cache";
-  cacheLife("minutes");
   const c = client();
   if (!c) return { rows: [], problem: "Database not connected yet." };
   const { data, error } = await c
@@ -56,8 +53,6 @@ export async function loadScoreboard(): Promise<Loaded<ScoreboardRun>> {
 }
 
 export async function loadQuietEdits(): Promise<Loaded<QuietEditEvent>> {
-  "use cache";
-  cacheLife("minutes");
   const c = client();
   if (!c) return { rows: [], problem: "Database not connected yet." };
   const { data, error } = await c
@@ -75,8 +70,6 @@ export function receiptUrl(receiptId: string): string | null {
 }
 
 export async function loadReceipt(receiptId: string): Promise<Record<string, unknown> | null> {
-  "use cache";
-  cacheLife("hours");
   const c = client();
   if (!c || !/^[a-f0-9]{64}$/.test(receiptId)) return null;
   const { data, error } = await c.from("noticer_receipts").select("*").eq("receipt_id", receiptId).maybeSingle();
