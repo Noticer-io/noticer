@@ -24,3 +24,11 @@ Nothing here is live. Vercel does not build this branch (see vercel.json).
 npm ci
 npx opennextjs-cloudflare build
 npx wrangler dev
+
+## Cloudflare Workers Builds settings (Dec 14 2026)
+- Worker name: noticer-live (matches wrangler.jsonc)
+- Production branch: claude/cloudflare-test. Preview builds off.
+- Root directory: /noticer-live
+- Build command: npx opennextjs-cloudflare build
+- Deploy command: npx wrangler deploy
+- No secrets set, so database, checkout and sign-in pages show their "not connected" states.
