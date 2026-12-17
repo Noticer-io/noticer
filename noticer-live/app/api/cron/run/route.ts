@@ -28,7 +28,7 @@ async function run(request: Request) {
   if (!(await authorised(request))) return json({ error: "forbidden" }, 403);
   const started = Date.now();
   // Keep Polar's plan names and descriptions in line with the pricing ladder (production only).
-  if (process.env.VERCEL_ENV === "production" && env("POLAR_ACCESS_TOKEN")) {
+  if ((process.env.VERCEL_ENV === "production" || process.env.NOTICER_ENV === "production") && env("POLAR_ACCESS_TOKEN")) {
     await syncCatalog().catch((e) => console.error("[billing] catalog sync failed:", (e as Error).message));
   }
   // Client workflows that went quiet: each quiet spell is judged and recorded once.

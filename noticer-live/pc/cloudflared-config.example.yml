@@ -1,0 +1,9 @@
+# Only needed for a tunnel run from a config file. A tunnel made in the Cloudflare dashboard keeps these routes there instead.
+tunnel: <TUNNEL-ID>
+credentials-file: C:\Users\<USER>\.cloudflared\<TUNNEL-ID>.json
+ingress:
+  - hostname: noticer.io
+    service: http://localhost:3000
+  - hostname: www.noticer.io
+    service: http://localhost:3000
+  - service: http_status:404
